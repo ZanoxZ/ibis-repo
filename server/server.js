@@ -1,0 +1,56 @@
+// Serveur social d'ibis : comptes, amis, présence, chat, invitations. Lancer : npm run server
+// Pour un accès hors de ta maison, utilise le chiffrement : CERT=cert.pem KEY=key.pem npm run server (adresse wss://)
+const {WebSocketServer}=require('ws'),crypto=require('crypto'),fs=require('fs'),path=require('path');
+const port=+process.env.PORT||8787,file=path.join(__dirname,'data.json');
+let DB={users:{}};try{DB=JSON.parse(fs.readFileSync(file,'utf8'))}catch{}
+let t0=0;const save=()=>{if(t0)return;t0=setTimeout(()=>{t0=0;fs.writeFileSync(file,JSON.stringify(DB))},500)};
+const K=n=>String(n).toLowerCase(),U=n=>DB.users[K(n)],has=(l,n)=>l.some(x=>K(x)===K(n));
+const hash=(pw,s)=>crypto.scryptSync(pw,s,32),sha=s=>crypto.createHash('sha256').update(s).digest('hex');
+let srv=null;if(process.env.CERT&&process.env.KEY){srv=require('https').createServer({cert:fs.readFileSync(process.env.CERT),key:fs.readFileSync(process.env.KEY)});srv.listen(port)}
+const wss=new WebSocketServer(srv?{server:srv,maxPayload:2e5}:{port,maxPayload:2e5}),on=new Map();
+const tx=(ws,o)=>{if(ws.readyState===1)ws.send(JSON.stringify(o))};
+const to=(n,o)=>{const s=on.get(K(n));if(s)tx(s.ws,o);return!!s};
+const pres=u=>{const s=on.get(K(u.name));return{t:'pres',name:u.name,emoji:u.emoji||'',photo:u.photo||'',status:u.status||'',playing:s?.playing||null,on:!!s}};
+const tell=u=>{for(const f of u.friends)to(f,pres(u))};
+const sync=u=>{const s=on.get(K(u.name));if(!s)return;tx(s.ws,{t:'friends',friends:u.friends,pending:u.pending});for(const f of u.friends){const x=U(f);if(x)tx(s.ws,pres(x))}};
+const link=(a,b)=>{for(const[x,y]of[[a,b],[b,a]]){if(!has(x.friends,y.name))x.friends.push(y.name);x.pending=x.pending.filter(n=>K(n)!==K(y.name))}};
+wss.on('connection',ws=>{let me=null,fails=0;
+  ws.on('message',raw=>{let m;try{m=JSON.parse(raw)}catch{return}
+    if(!me){ // --- authentification ---
+      if(m.t!=='auth')return;
+      const bad=msg=>setTimeout(()=>{tx(ws,{t:'autherr',msg});if(++fails>=5)ws.close()},700);
+      const nm=String(m.name||'').trim();let u;
+      if(m.mode==='register'){
+        if(!/^[\w.\-]{3,20}$/.test(nm))return bad('Pseudo invalide (3 à 20 caractères : lettres, chiffres, . _ -)');
+        if(U(nm))return bad('Ce pseudo existe déjà');
+        if(String(m.pw||'').length<6)return bad('Mot de passe trop court (6 caractères minimum)');
+        const salt=crypto.randomBytes(16).toString('hex');
+        u=DB.users[K(nm)]={name:nm,salt,hash:hash(m.pw,salt).toString('hex'),friends:[],pending:[],inbox:[],tokens:[]};
+      }else{
+        u=U(nm);if(!u)return bad('Compte introuvable');
+        const good=m.mode==='token'?u.tokens.includes(sha(String(m.token||''))):crypto.timingSafeEqual(hash(String(m.pw||''),u.salt),Buffer.from(u.hash,'hex'));
+        if(!good)return bad(m.mode==='token'?'Session expirée : reconnecte-toi':'Mot de passe incorrect');
+      }
+      const tok=crypto.randomBytes(24).toString('hex');u.tokens=[...u.tokens.slice(-4),sha(tok)];
+      on.get(K(u.name))?.ws.close();me={ws,u,playing:null};on.set(K(u.name),me);
+      tx(ws,{t:'authok',name:u.name,token:tok,friends:u.friends,pending:u.pending});
+      for(const f of u.friends){const x=U(f);if(x)tx(ws,pres(x))}
+      for(const x of u.inbox.splice(0))tx(ws,{t:'chat',...x});
+      tell(u);save();return}
+    const u=me.u;
+    switch(m.t){
+      case'profile':u.emoji=String(m.emoji||'').slice(0,8);u.status=String(m.status||'').slice(0,60);
+        u.photo=/^data:image\/jpeg;base64,[\w+\/=]+$/.test(m.photo||'')&&m.photo.length<30000?m.photo:'';tell(u);save();break;
+      case'play':me.playing=m.playing?String(m.playing).slice(0,80):null;tell(u);break;
+      case'chat':{const t=U(m.to),x=String(m.x||'').slice(0,500);if(!t||!x||!has(u.friends,t.name))break;
+        const o={from:u.name,x,ts:Date.now()};if(!to(t.name,{t:'chat',...o})){t.inbox.push(o);if(t.inbox.length>100)t.inbox.shift();save()}break}
+      case'freq':{const t=U(m.to);if(!t||t===u||has(u.friends,t.name))return tx(ws,{t:'err',msg:'Demande impossible'});
+        if(has(u.pending,t.name)){link(u,t);sync(u);sync(t);save();break}
+        if(!has(t.pending,u.name))t.pending.push(u.name);to(t.name,{t:'freq',from:u.name,pending:t.pending});tx(ws,{t:'info',msg:'Demande envoyée à '+t.name});save();break}
+      case'faccept':{const t=U(m.name);if(!t||!has(u.pending,t.name))break;link(u,t);sync(u);sync(t);save();break}
+      case'fdecline':u.pending=u.pending.filter(n=>K(n)!==K(m.name));sync(u);save();break;
+      case'fremove':{const t=U(m.name);if(!t)break;u.friends=u.friends.filter(n=>K(n)!==K(t.name));t.friends=t.friends.filter(n=>K(n)!==K(u.name));sync(u);sync(t);save();break}
+      case'invite':{const t=U(m.to);if(t&&has(u.friends,t.name))to(t.name,{t:'invite',from:u.name,game:String(m.game||'').slice(0,80),gid:String(m.gid||'').slice(0,200)});break}
+    }});
+  ws.on('close',()=>{if(me&&on.get(K(me.u.name))===me){on.delete(K(me.u.name));tell(me.u)}})});
+console.log('Serveur ibis : '+(srv?'wss':'ws')+'://localhost:'+port);
