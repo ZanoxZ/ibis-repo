@@ -1,5 +1,70 @@
 # Journal des versions d'ibis
 
+## 0.18.1
+- Fond vidéo : détection des vidéos figées (le temps n'avance plus alors que la lecture n'est ni en pause ni terminée, cas typique des grosses vidéos 4K). La vidéo repart du début, puis est rechargée si elle reste bloquée
+- Fond vidéo plus léger : plus de filtre CSS sur la vidéo quand le flou est à 0 (l'assombrissement passe par un simple calque), ce qui allège beaucoup le rendu en 4K
+- Vidéo illisible : message clair au lieu de rester sur une image fixe
+- Avertissement à l'import d'un fond vidéo plus grand que 1440p (une version 1080p est plus fluide)
+
+## 0.18.0
+- Optimisation automatique des jeux lancés (Réglages › Optimisation des performances) : priorité processeur élevée sur les vrais processus du jeu, y compris pour Steam, Epic, GOG, Xbox, EA, Ubisoft, Battle.net et les émulateurs (avant, seuls les .exe lancés directement en profitaient)
+- Carte graphique haute performance pour le jeu (utile sur les portables avec deux GPU), Mode jeu de Windows activé pendant la partie, option pour couper l'enregistrement en arrière-plan de la Xbox Game Bar
+- ibis se met en veille pendant la partie : fond vidéo/animé, flous et animations arrêtés, priorité réduite, pour ne rien consommer
+- Tout est remis comme avant à la fin de la partie (sauf le choix du GPU, que Windows garde pour ce jeu) ; aucun droit administrateur nécessaire
+
+## 0.17.0
+- Animation de démarrage : le papillon ibis se dessine, bat des ailes et libère des particules aux couleurs de ton thème, puis le nom s'affiche avant que l'interface apparaisse en fondu (≈3 s ; clic ou touche pour passer)
+- Réglable dans Réglages › Mode console › « Animation au démarrage » ; désactivée automatiquement si les animations sont coupées
+
+## 0.16.1
+- Fond d'écran en boucle infinie : la vidéo de fond repart toute seule quand elle se termine (ou si la lecture est interrompue, par exemple après avoir réduit la fenêtre)
+- Les GIF et WebP animés qui ne tournent qu'un nombre limité de fois (ou une seule) sont relancés automatiquement en fond d'écran
+- Les photos et bannières animées en vidéo sont aussi relancées si elles s'arrêtent
+
+## 0.16.0
+- Photo de profil animée (GIF, WebP animé, vidéo mp4/webm) : Profil › « 🎞 Photo animée… ». Elle s'anime partout où tu apparais dans ibis ; tes amis voient une image fixe tirée de l'animation
+- Bannière animée (GIF, image, vidéo ou lien) : c'est le fond de ta carte de profil, dont l'aperçu reste fixé en haut de la page Profil pendant que tu règles le reste
+
+## 0.15.0
+- Carte de profil personnalisable (Profil › Carte de profil) : fond GIF animé, image ou vidéo (fichier ou lien), phrase sous le pseudo, disposition (ligne, grille, centré), couleur du texte, assombrissement du fond
+- Stats au choix : heures de jeu, heures de la semaine, nombre de jeux, d'amis, amis en ligne, favoris, jeu n°1, sessions, dernier jeu
+- La carte s'affiche aussi en version compacte en haut du panneau Amis
+
+## 0.14.0
+- Panneau Amis façon Epic Games : s'ouvre sur le côté (bouton 👥 ou touche Y), onglets Amis / Demandes / Ajouter, amis regroupés « En ligne » / « Hors ligne » avec ce à quoi ils jouent, recherche, messages non lus, discussion dans le panneau
+- Notifications : bannière en haut de l'écran (clic pour agir) et historique dans la cloche 🔔 (messages, demandes d'ami, invitations, amis qui jouent, mises à jour prêtes)
+- Listes déroulantes (ex. Auto / Toujours / Jamais) : texte noir, lisible sur le fond blanc de la liste
+
+## 0.13.0
+- Vrai installeur Windows (ibis-setup-X.exe) : double-clic, raccourci sur le bureau et dans le menu Démarrer, plus besoin de Node.js
+- Mises à jour automatiques : ibis cherche une nouvelle version au démarrage puis toutes les 4 h, la télécharge en arrière-plan et l'installe en un clic (ou à la fermeture)
+- Une seule fenêtre ibis à la fois dans la version installée
+
+## 0.12.0
+- Import de tes autres launchers : Epic Games, GOG, Xbox / Game Pass, EA, Ubisoft Connect et Battle.net (Réglages › Autres launchers), avec une fenêtre pour choisir les jeux à ajouter
+- Les jeux se lancent par leur launcher, le temps de jeu est suivi, Ctrl+Alt+Q les ferme aussi
+- Badge de plateforme sur les pochettes, pochettes manquantes via SteamGridDB, option « détecter les nouveaux jeux au démarrage »
+
+## 0.11.3
+- Remote Play : choix du son partagé (tout le PC, aucun, ou un périphérique audio comme un câble virtuel) pour éviter l'écho avec Discord
+
+## 0.11.2
+- Remote Play : écran d'attente et messages d'état visibles des deux côtés (attente, offre reçue, état du réseau, chemins trouvés), délais plus longs, l'hôte prévient l'ami si le partage n'est plus actif
+
+## 0.11.1
+- Remote Play à travers Internet : candidats réseau compatibles Tailscale/VPN, serveurs TURN fournis par le serveur ou configurables
+- Serveur : code d'invitation optionnel pour créer un compte, dossier de données configurable, kit de déploiement (Docker + HTTPS + TURN)
+
+## 0.11.0
+- Remote Play : partage d'écran (écran entier ou fenêtre, avec le son) vers un ami, en WebRTC (qualité 720p/1080p, 30 ou 60 i/s)
+- Contrôle à distance clavier/souris optionnel, activable/coupable par l'hôte (Ctrl+Alt+C), arrêt d'urgence global (Ctrl+Alt+R)
+- Le serveur social relaie la signalisation (mettre à jour et relancer le serveur)
+
+## 0.10.0
+- Sauvegarde et restauration complètes (bibliothèque, collections, profil, réglages, pochettes, captures, fonds, musiques) dans un fichier .zip
+- Sauvegarde automatique quotidienne (7 jours) et écriture sécurisée de la base de données
+- Installation d'une mise à jour depuis un .zip, avec retour possible à la version précédente
+
 ## 0.9.0
 - Logo papillon (icône de la fenêtre, de l'installeur et écran de verrouillage)
 - Code d'accès à 4 chiffres (verrouillage au démarrage, manuel et automatique)

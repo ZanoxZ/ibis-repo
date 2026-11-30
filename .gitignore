@@ -1,5 +1,3 @@
 node_modules/
 dist/
-*.log
-# données des comptes du serveur social (mots de passe hachés) : ne jamais publier
-server/data.json
+data.json

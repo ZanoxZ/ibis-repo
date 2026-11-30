@@ -1,23 +1,33 @@
-const {app,BrowserWindow,ipcMain,dialog,shell,nativeImage,clipboard,globalShortcut,screen,desktopCapturer,Notification}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,shell,nativeImage,clipboard,globalShortcut,screen,desktopCapturer,Notification,session}=require('electron');
 const fs=require('fs'),path=require('path'),{spawn,exec,execFile}=require('child_process'),os=require('os');
+const LA=require('./build/launchers.js');   // Epic, GOG, Xbox, EA, Ubisoft, Battle.net
 const dbFile=()=>path.join(app.getPath('userData'),'db.json');
 const D={games:[],cols:[],emus:{},cfg:{},friends:[],profile:{name:'Joueur',emoji:'🎮',status:''}};
 const load=()=>{try{return{...D,...JSON.parse(fs.readFileSync(dbFile(),'utf8'))}}catch{return structuredClone(D)}};
-const save=d=>fs.writeFileSync(dbFile(),JSON.stringify(d));
+const save=d=>{const f=dbFile();fs.writeFileSync(f+'.tmp',JSON.stringify(d));fs.renameSync(f+'.tmp',f)}; // écriture sécurisée
 let win;
 // ibis ne doit pas apparaître comme un lecteur multimédia dans Windows (sinon sa propre musique se voit dans le lecteur)
-app.commandLine.appendSwitch('disable-features','HardwareMediaKeyHandling,MediaSessionService');
+app.commandLine.appendSwitch('disable-features','HardwareMediaKeyHandling,MediaSessionService,WebRtcHideLocalIpsWithMdns');
 app.setAppUserModelId('dev.ibis.launcher');
+// Version installée : une seule fenêtre ibis à la fois (un double-clic sur le raccourci ramène la fenêtre existante)
+const NOLOCK=app.isPackaged&&!app.requestSingleInstanceLock();if(NOLOCK)app.quit();
+app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.show();win.focus()}});
 app.whenReady().then(()=>{
+  if(NOLOCK)return;
   try{const old=path.join(app.getPath('appData'),'glassbox','db.json');if(!fs.existsSync(dbFile())&&fs.existsSync(old)){fs.mkdirSync(path.dirname(dbFile()),{recursive:true});fs.copyFileSync(old,dbFile())}}catch{}
+  try{if(load().cfg.autobak!==false)autoBak()}catch{}
   const a=load().cfg.acrylic,ic=path.join(__dirname,'build','icon.ico');
   win=new BrowserWindow({...(fs.existsSync(ic)?{icon:ic}:{}),width:1280,height:720,minWidth:900,minHeight:560,frame:false,
     backgroundColor:a?'#00000000':'#0b0f1a',...(a?{backgroundMaterial:'acrylic'}:{}),
     webPreferences:{preload:path.join(__dirname,'preload.js')}});
-  win.setMenuBarVisibility(false);win.loadFile('renderer/index.html');
+  win.setMenuBarVisibility(false);win.loadFile('renderer/index.html');win.webContents.setWebRTCIPHandlingPolicy('default_public_and_private_interfaces');
+  // Remote Play : la source d'écran choisie dans ibis est donnée directement à getDisplayMedia (avec le son du système)
+  session.defaultSession.setDisplayMediaRequestHandler(async(req,cb)=>{try{const s=(await desktopCapturer.getSources({types:['screen','window']})).find(x=>x.id===rpChosen);if(!s)return cb({});cb({video:s,audio:'loopback'})}catch{cb({})}});
+  globalShortcut.register('Control+Alt+R',()=>win.webContents.send('rpkey','stop'));
+  globalShortcut.register('Control+Alt+C',()=>win.webContents.send('rpkey','ctl'));
   // Raccourcis globaux : revenir à ibis / quitter le jeu en cours (même en plein jeu)
   globalShortcut.register('Control+Alt+I',()=>{win.restore();win.show();win.focus()});
-  globalShortcut.register('Control+Alt+Q',()=>{if(cur)exec('taskkill /PID '+cur.pid+' /T /F',{windowsHide:true})});
+  globalShortcut.register('Control+Alt+Q',()=>{if(cur)exec('taskkill /PID '+cur.pid+' /T /F',{windowsHide:true});else killWatched()});
   // Capture d'écran : Ctrl+Alt+S (peut être noire en plein écran exclusif)
   globalShortcut.register('Control+Alt+S',async()=>{try{const d=screen.getPrimaryDisplay(),sz={width:Math.round(d.size.width*d.scaleFactor),height:Math.round(d.size.height*d.scaleFactor)};
     const src=await desktopCapturer.getSources({types:['screen'],thumbnailSize:sz}),img=src[0]?.thumbnail;if(!img||img.isEmpty())return;
@@ -51,10 +61,12 @@ ipcMain.handle('steam',(e,x)=>steamGames(x));
 ipcMain.handle('roms',(e,d,x)=>{const out=[];const w=(p,n)=>{let l=[];try{l=fs.readdirSync(p,{withFileTypes:true})}catch{return}
   for(const f of l){const q=path.join(p,f.name);if(f.isDirectory()){if(n<3)w(q,n+1)}else if(x.includes(path.extname(f.name).slice(1).toLowerCase()))out.push(q)}};w(d,0);return out});
 let cur=null;
-ipcMain.handle('launch',async(e,g,step,gm)=>{
+ipcMain.handle('launch',async(e,g,step,gm,opt)=>{
   const info=gm?await gmStart(gm):null;
+  if(opt)optStart(g,opt);
   if(step)win.minimize();
   if(g.type==='steam'){shell.openExternal('steam://rungameid/'+g.appid);watchSteam(g);return info}
+  if(LA.TYPES.includes(g.type)){const r=launchExt(g);if(r?.error){gmEnd();return{...info,error:r.error}}watchDir(g);return info}
   const t0=Date.now(),rom=g.type==='rom',exe=rom?g.emu.exe:g.path;
   // "start /wait /high" : attend la fin du jeu et peut lui donner la priorité élevée
   cur=spawn(`start "" /wait ${gm?.boost?'/high ':''}"${exe}" ${rom?g.emu.args.replace('{rom}',()=>g.path):''}`,{shell:true,cwd:path.dirname(exe),windowsVerbatimArguments:true,stdio:'ignore'});
@@ -62,6 +74,8 @@ ipcMain.handle('launch',async(e,g,step,gm)=>{
   return info});
 
 // Avatar : recadrage carré + miniature pour les amis
+// Lit une image (GIF, WebP, PNG, JPEG) et la rend en data URL : le renderer en tire une image fixe pour les amis
+ipcMain.handle('fileData',(e,p)=>{try{const b=fs.readFileSync(p);if(b.length>30e6)return null;const mt={gif:'image/gif',webp:'image/webp',png:'image/png',apng:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[path.extname(p).slice(1).toLowerCase()];return mt?`data:${mt};base64,${b.toString('base64')}`:null}catch{return null}});
 ipcMain.handle('avatar',(e,p)=>{let i=nativeImage.createFromPath(p);if(i.isEmpty())return null;
   const{width:w,height:h}=i.getSize(),s=Math.min(w,h);i=i.crop({x:(w-s)>>1,y:(h-s)>>1,width:s,height:s});
   const j=(n,q)=>'data:image/jpeg;base64,'+i.resize({width:n,height:n,quality:'best'}).toJPEG(q).toString('base64');
@@ -108,9 +122,57 @@ async function gmStart(o){
   }
   if(o.power){const m=/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.exec(await sh('powercfg /getactivescheme'));if(m){GM.scheme=m[0];await sh('powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c')}}
   return{n:names.length,freed:Math.max(0,os.freemem()-before)}}
-async function gmEnd(){if(!GM)return;const g=GM;GM=null;
+async function gmEnd(){boostStop();if(!GM)return;const g=GM;GM=null;
   if(g.scheme)await sh('powercfg /setactive '+g.scheme);
   for(const p of g.paths)try{spawn(p,[],{detached:true,stdio:'ignore'}).unref()}catch{}}
+
+// ---- Optimisation des performances pendant une partie (tout est annulé à la fin) ----
+// Priorité CPU élevée sur les vrais processus du jeu (Steam et autres launchers compris), GPU haute performance,
+// Mode jeu Windows, et mise en veille d'ibis (priorité réduite) pour lui laisser toutes les ressources.
+let OPT=null;
+const REG=a=>new Promise(r=>execFile('reg',a,{windowsHide:true},(e,o)=>r(e?null:String(o||''))));
+const regGet=async(k,v)=>{const o=await REG(['query',k,'/v',v]);if(o==null)return null;const m=/REG_DWORD\s+0x([0-9a-f]+)/i.exec(o);return m?parseInt(m[1],16):null};
+const regDw=async(S,k,v,n)=>{const old=await regGet(k,v);if(old===n)return;S.saved.push([k,v,old]);await REG(['add',k,'/v',v,'/t','REG_DWORD','/d',String(n),'/f'])};
+const regBackArgs=([k,v,old])=>old==null?['delete',k,'/v',v,'/f']:['add',k,'/v',v,'/t','REG_DWORD','/d',String(old),'/f'];
+const GPUK='HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences';
+async function gpuPref(S,exe){if(!exe||!/\.exe$/i.test(exe)||S.gpu.has(exe))return;S.gpu.add(exe);
+  if(await REG(['query',GPUK,'/v',exe])!=null)return;        // une préférence existe déjà : on la respecte
+  await REG(['add',GPUK,'/v',exe,'/t','REG_SZ','/d','GpuPreference=2;','/f'])}
+// dossier d'installation d'un jeu Steam d'après son manifeste
+function steamDir(appid){const lib=new Set([(process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)')+'\\Steam']);
+  for(const r of [...lib])try{for(const m of fs.readFileSync(path.join(r,'steamapps','libraryfolders.vdf'),'utf8').matchAll(/"path"\s+"([^"]+)"/g))lib.add(m[1].replace(/\\\\/g,'\\'))}catch{}
+  for(const l of lib)try{const d=/"installdir"\s+"([^"]+)"/.exec(fs.readFileSync(path.join(l,'steamapps',`appmanifest_${appid}.acf`),'utf8'))?.[1];if(d)return path.join(l,'steamapps','common',d)}catch{}
+  return''}
+// Refuse les dossiers trop larges (racine d'un disque, Windows, Program Files…) : on n'élève jamais « tout » un dossier système
+function safeDir(d){if(!d)return'';const r=path.win32.resolve(d).replace(/[\\/]+$/,'');
+  if(path.win32.parse(r).root.replace(/[\\/]+$/,'')===r||r.split('\\').length<3)return'';
+  const bad=[process.env.windir,process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.SystemDrive&&process.env.SystemDrive+'\\Users',os.homedir()].filter(Boolean).map(x=>path.win32.resolve(x).toLowerCase());
+  return bad.includes(r.toLowerCase())?'':r+'\\'}
+function setLow(S,low){if(!S.ui)return;try{const P=os.constants.priority;for(const m of app.getAppMetrics())try{os.setPriority(m.pid,low?P.PRIORITY_BELOW_NORMAL:P.PRIORITY_NORMAL)}catch{}S.low=low}catch{}}
+function optStart(g,o){boostStop();
+  const S=OPT={saved:[],gpu:new Set(),low:false,proc:null,ui:!!o.ui};
+  const exe=g.type==='rom'?g.emu?.exe:g.path,dirs=[];
+  if(g.type==='rom'&&g.emu?.exe)dirs.push(path.dirname(g.emu.exe));
+  else if(g.type==='steam'){if(/^\d+$/.test(g.appid||''))dirs.push(steamDir(g.appid))}
+  else if(g.dir)dirs.push(g.dir);else if(g.path)dirs.push(path.dirname(g.path));
+  (async()=>{
+    if(o.gm){await regDw(S,'HKCU\\Software\\Microsoft\\GameBar','AutoGameModeEnabled',1);await regDw(S,'HKCU\\Software\\Microsoft\\GameBar','AllowAutoGameMode',1)}
+    if(o.dvr){await regDw(S,'HKCU\\System\\GameConfigStore','GameDVR_Enabled',0);await regDw(S,'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR','AppCaptureEnabled',0)}
+    if(OPT!==S){await Promise.all(S.saved.map(x=>REG(regBackArgs(x))));return}      // la partie s'est déjà terminée
+    if(o.gpu)await gpuPref(S,exe)})().catch(()=>{});
+  const ds=[...new Set(dirs.map(safeDir).filter(Boolean))];
+  if(!o.prio||!ds.length){if(o.ui)setTimeout(()=>{if(OPT===S)setLow(S,true)},15000);return}
+  // surveille les processus lancés depuis le dossier du jeu : priorité « Élevée » (jamais « Temps réel »)
+  const ex=[...PROTECT].map(psq).join(',');
+  const script=`$d=@(${ds.map(psq).join(',')});$x=@(${ex});$me=${process.pid};$seen=@{};while($true){Get-Process -ErrorAction SilentlyContinue|Where-Object{$_.Path -and $_.Id -ne $me -and ($x -notcontains $_.ProcessName.ToLower())}|ForEach-Object{$p=$_.Path;foreach($k in $d){if($p.StartsWith($k,[StringComparison]::OrdinalIgnoreCase)){if(-not $seen.ContainsKey($_.Id)){$seen[$_.Id]=1;try{$_.PriorityClass='High'}catch{};[Console]::Out.WriteLine('P|'+$p)};break}}};Start-Sleep 4}`;
+  try{const pr=S.proc=spawn('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',psEnc(script)],{windowsHide:true,stdio:['ignore','pipe','ignore']});
+    let buf='';pr.stdout.setEncoding('utf8');pr.on('error',()=>{});
+    pr.stdout.on('data',d=>{buf+=d;let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);
+      if(l.startsWith('P|')&&OPT===S){if(!S.low)setLow(S,true);if(o.gpu)gpuPref(S,l.slice(2))}}})}catch{}}
+function boostStop(){const S=OPT;if(!S)return;OPT=null;try{S.proc?.kill()}catch{}
+  if(S.low)setLow(S,false);
+  (async()=>{for(const x of S.saved)await REG(regBackArgs(x))})().catch(()=>{})}
+app.on('before-quit',()=>{const S=OPT;OPT=null;if(!S)return;try{S.proc?.kill()}catch{}for(const x of S.saved)try{require('child_process').execFileSync('reg',regBackArgs(x),{windowsHide:true})}catch{}});
 app.on('before-quit',()=>{if(GM?.scheme)try{require('child_process').execSync('powercfg /setactive '+GM.scheme)}catch{}});
 ipcMain.handle('gmRunning',async(e,names)=>{const out=await sh('tasklist /fo csv /nh'),run=new Set([...out.matchAll(/^"([^"]+)"/gm)].map(m=>m[1].toLowerCase().replace(/\.exe$/,'')));
   return(names||[]).filter(n=>run.has(n.toLowerCase().replace(/\.exe$/,'')))});
@@ -142,3 +204,127 @@ ipcMain.handle('meta',async(e,g,key)=>{try{
 }catch(x){return err(x)}});
 
 ipcMain.on('notify',(e,t,b)=>{try{new Notification({title:t,body:b}).show()}catch{}});
+
+// ---------- Sauvegarde / restauration / mises à jour ----------
+const TAR=path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe');
+const run=(cmd,args)=>new Promise((res,rej)=>execFile(cmd,args,{windowsHide:true,maxBuffer:1e7},(e,o,er)=>e?rej(new Error(String(er||e.message).slice(0,200))):res(o)));
+const UD=()=>app.getPath('userData'),DATA_DIRS=['art','shots','walls','music','sounds'],rmrf=p=>fs.rmSync(p,{recursive:true,force:true});
+function autoBak(){const d=path.join(UD(),'backups');fs.mkdirSync(d,{recursive:true});
+  const f=path.join(d,'db-'+new Date().toISOString().slice(0,10)+'.json');if(!fs.existsSync(f)&&fs.existsSync(dbFile()))fs.copyFileSync(dbFile(),f);
+  const L=fs.readdirSync(d).filter(x=>/^db-\d{4}/.test(x)).sort();while(L.length>7)fs.unlinkSync(path.join(d,L.shift()))}
+ipcMain.handle('ver',()=>app.getVersion());
+ipcMain.handle('bkdir',()=>{const d=path.join(UD(),'backups');fs.mkdirSync(d,{recursive:true});shell.openPath(d)});
+ipcMain.handle('backup',async(e,o)=>{try{
+  const r=await dialog.showSaveDialog(win,{defaultPath:`ibis-sauvegarde-${new Date().toISOString().slice(0,10)}.zip`,filters:[{name:'Sauvegarde ibis',extensions:['zip']}]});
+  if(r.canceled)return{canceled:true};
+  const db=load();delete db.cfg.token;delete db.cfg.pin;if(!o?.keys){delete db.cfg.sgdb;delete db.cfg.rawg}
+  const st=path.join(os.tmpdir(),'ibis-bk-'+Date.now());fs.mkdirSync(st,{recursive:true});
+  fs.writeFileSync(path.join(st,'db.json'),JSON.stringify(db));fs.writeFileSync(path.join(st,'manifest.json'),JSON.stringify({app:'ibis',v:app.getVersion(),ts:Date.now(),ud:UD()}));
+  const dirs=DATA_DIRS.filter(x=>fs.existsSync(path.join(UD(),x)));
+  if(fs.existsSync(r.filePath))fs.unlinkSync(r.filePath);
+  await run(TAR,['-a','-c','-f',r.filePath,'-C',st,'db.json','manifest.json',...(dirs.length?['-C',UD(),...dirs]:[])]);
+  rmrf(st);return{size:fs.statSync(r.filePath).size}
+}catch(x){return err(x)}});
+ipcMain.handle('restore',async()=>{try{
+  const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Sauvegarde ibis',extensions:['zip']}]});
+  if(r.canceled)return{canceled:true};
+  const tmp=path.join(os.tmpdir(),'ibis-rs-'+Date.now());fs.mkdirSync(tmp,{recursive:true});
+  await run(TAR,['-x','-f',r.filePaths[0],'-C',tmp]);
+  const mf=JSON.parse(fs.readFileSync(path.join(tmp,'manifest.json'),'utf8'));if(mf.app!=='ibis')throw new Error('Ce fichier n’est pas une sauvegarde ibis');
+  let txt=fs.readFileSync(path.join(tmp,'db.json'),'utf8');
+  const jb=s=>s.replace(/\\/g,'\\\\'),fw=s=>s.replace(/\\/g,'/');   // chemins des pochettes/sons : on remplace l'ancien dossier de données par le nouveau
+  if(mf.ud&&mf.ud!==UD())txt=txt.split(jb(mf.ud)).join(jb(UD())).split(fw(mf.ud)).join(fw(UD()));
+  const nd=JSON.parse(txt);if(!Array.isArray(nd.games))throw new Error('Sauvegarde illisible');
+  const cur=load();fs.mkdirSync(path.join(UD(),'backups'),{recursive:true});
+  fs.writeFileSync(path.join(UD(),'backups','avant-restauration-'+Date.now()+'.json'),JSON.stringify(cur));
+  nd.cfg={...nd.cfg};
+  for(const k of['token','user','pin'])if(cur.cfg[k]!==undefined)nd.cfg[k]=cur.cfg[k];else delete nd.cfg[k];
+  for(const k of['sgdb','rawg'])if(nd.cfg[k]===undefined&&cur.cfg[k]!==undefined)nd.cfg[k]=cur.cfg[k];
+  for(const x of DATA_DIRS)if(fs.existsSync(path.join(tmp,x)))fs.cpSync(path.join(tmp,x),path.join(UD(),x),{recursive:true,force:true});
+  save({...D,...nd});rmrf(tmp);return{ok:true}
+}catch(x){return err(x)}});
+// Mise à jour depuis un .zip (mode développement) avec copie de la version précédente
+const APPFILES=['main.js','preload.js','media.ps1','package.json','CHANGELOG.md','README.md','renderer','server','build'];
+const cpApp=(from,to)=>{for(const x of APPFILES){const s=path.join(from,x);if(fs.existsSync(s))fs.cpSync(s,path.join(to,x),{recursive:true,force:true,filter:p=>!/data\.json$/.test(p)&&!/node_modules/.test(p)})}};
+const findRoot=t=>{const ok=d=>fs.existsSync(path.join(d,'main.js'))&&fs.existsSync(path.join(d,'package.json'));if(ok(t))return t;for(const n of fs.readdirSync(t)){const d=path.join(t,n);if(fs.statSync(d).isDirectory()&&ok(d))return d}return null};
+const pj=d=>JSON.parse(fs.readFileSync(path.join(d,'package.json'),'utf8')),dep=p=>JSON.stringify([p.dependencies,p.devDependencies]);
+function snap(){const base=path.join(UD(),'rollback'),d=path.join(base,`${pj(__dirname).version}-${Date.now()}`);fs.mkdirSync(d,{recursive:true});cpApp(__dirname,d);
+  const L=fs.readdirSync(base).sort();while(L.length>5)rmrf(path.join(base,L.shift()))}
+ipcMain.handle('updInspect',async()=>{try{
+  if(app.isPackaged)throw new Error('Disponible uniquement en mode développement (npm start)');
+  const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Mise à jour ibis',extensions:['zip']}]});if(r.canceled)return{canceled:true};
+  const tmp=path.join(os.tmpdir(),'ibis-up-'+Date.now());fs.mkdirSync(tmp,{recursive:true});await run(TAR,['-x','-f',r.filePaths[0],'-C',tmp]);
+  const root=findRoot(tmp);if(!root||!fs.existsSync(path.join(root,'renderer','app.js')))throw new Error('Ce zip ne ressemble pas à une version d’ibis');
+  const np=pj(root),op=pj(__dirname);let notes='';try{notes=fs.readFileSync(path.join(root,'CHANGELOG.md'),'utf8').split('\n').slice(0,22).join('\n')}catch{}
+  return{tmp,root,from:op.version,to:np.version,notes,depsChanged:dep(np)!==dep(op)}
+}catch(x){return err(x)}});
+ipcMain.handle('updApply',(e,tmp,root)=>{try{
+  if(!tmp||!root||!root.startsWith(os.tmpdir()))throw new Error('Mise à jour invalide');
+  const dc=dep(pj(root))!==dep(pj(__dirname));snap();cpApp(root,__dirname);rmrf(tmp);return{depsChanged:dc}
+}catch(x){return err(x)}});
+ipcMain.handle('rollbacks',()=>{try{return fs.readdirSync(path.join(UD(),'rollback')).sort().reverse().map(n=>({name:n,ver:n.split('-')[0],ts:+n.split('-')[1]||0}))}catch{return[]}});
+ipcMain.handle('rollback',(e,name)=>{try{const s=path.join(UD(),'rollback',path.basename(name));if(!fs.existsSync(path.join(s,'main.js')))throw new Error('Version introuvable');snap();cpApp(s,__dirname);return{ok:true}}catch(x){return err(x)}});
+ipcMain.on('relaunch',()=>{app.relaunch();app.exit(0)});
+
+// ---------- Remote Play (partage d'écran + contrôle clavier/souris) ----------
+let rpChosen=null,inj=null;
+ipcMain.handle('rpSources',async()=>(await desktopCapturer.getSources({types:['screen','window'],thumbnailSize:{width:320,height:180},fetchWindowIcons:false})).map(s=>({id:s.id,name:s.name,thumb:s.thumbnail.toDataURL()})));
+ipcMain.handle('rpPick',(e,id)=>{rpChosen=id});
+function injStart(){if(inj)return;const f=path.join(UD(),'inject.ps1');fs.writeFileSync(f,fs.readFileSync(path.join(__dirname,'build','inject.ps1')));
+  inj=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',f],{windowsHide:true,stdio:['pipe','ignore','ignore']});inj.on('exit',()=>{inj=null});inj.on('error',()=>{inj=null})}
+function injStop(){try{inj?.stdin.end();inj?.kill()}catch{}inj=null}
+ipcMain.on('rpinjstart',()=>{try{injStart()}catch{}});
+ipcMain.on('rpinjstop',injStop);
+ipcMain.on('rpinj',(e,l)=>{if(typeof l!=='string'||!/^[KM][ \d-]+$/.test(l))return;try{injStart();inj.stdin.write(l+'\n')}catch{}});
+app.on('will-quit',injStop);
+
+// ---------- Autres launchers : détection et lancement (Epic, GOG, Xbox / Game Pass, EA, Ubisoft, Battle.net) ----------
+const psEnc=c=>Buffer.from('$ProgressPreference=\'SilentlyContinue\';[Console]::OutputEncoding=[Text.Encoding]::UTF8;'+c,'utf16le').toString('base64');
+const psT=(c,ms=45000)=>new Promise(r=>execFile('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',psEnc(c)],{windowsHide:true,maxBuffer:2e7,timeout:ms},(e,o)=>r(e?'':String(o))));
+ipcMain.handle('launchers',async()=>{try{return await LA.scan({ps:psT})}catch(x){return err(x)}});
+const fire=(cmd,args,o)=>{const p=spawn(cmd,args,{detached:true,stdio:'ignore',...o});p.on('error',()=>{});p.unref()};
+// Lance le jeu par le moyen le plus fiable pour son launcher : lien du launcher, application Xbox, ou exécutable direct
+function launchExt(g){try{
+  if(g.uri){if(!LA.URI_OK.test(g.uri))return{error:'Lien de lancement invalide'};shell.openExternal(g.uri).catch(()=>{});return{}}
+  if(g.aumid){if(!LA.AUMID_OK.test(g.aumid))return{error:'Identifiant Xbox invalide'};fire('explorer.exe',['shell:AppsFolder\\'+g.aumid]);return{}}
+  if(g.path&&fs.existsSync(g.path)){fire(g.path,[],{cwd:path.dirname(g.path)});return{}}
+  return{error:'Jeu introuvable : est-il toujours installé ?'}
+}catch(x){return err(x)}}
+// Le launcher démarre le jeu à sa façon : on suit donc les processus lancés depuis le dossier d'installation du jeu
+const psq=s=>"'"+String(s).replace(/'/g,"''")+"'";
+let wd=null;
+function stopWatch(){try{wd?.p.kill()}catch{}wd=null}
+function watchDir(g){stopWatch();if(!g.dir)return;
+  const script=`$d=(${psq(g.dir)}).TrimEnd('\\')+'\\';while($true){$n=@(Get-Process -ErrorAction SilentlyContinue|Where-Object{$_.Path -and $_.Path.StartsWith($d,[StringComparison]::OrdinalIgnoreCase)}).Count;[Console]::Out.WriteLine($n);Start-Sleep 4}`;
+  const w={g,t:Date.now(),t0:0,zero:0,p:spawn('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',psEnc(script)],{windowsHide:true,stdio:['ignore','pipe','ignore']})};
+  let buf='';w.p.stdout.setEncoding('utf8');w.p.on('error',()=>{});
+  w.p.stdout.on('data',d=>{buf+=d;let i;while((i=buf.indexOf('\n'))>=0){const n=parseInt(buf.slice(0,i),10);buf=buf.slice(i+1);if(wd===w&&!isNaN(n))tick(w,n)}});
+  wd=w}
+function tick(w,n){
+  if(n>0){if(!w.t0)w.t0=Date.now();w.zero=0;return}
+  if(w.t0){if(++w.zero>=2){const ms=Math.max(0,Date.now()-w.t0-8000);stopWatch();ended(w.g.id,ms)}}   // 2 relevés vides d'affilée = jeu fermé
+  else if(Date.now()-w.t>24e4){stopWatch();gmEnd();win.webContents.send('ended',{id:w.g.id,ms:0})}  // le jeu ne s'est jamais lancé : on rend la main
+}
+// Ctrl+Alt+Q : ferme les processus du jeu lancé par un autre launcher
+function killWatched(){if(!wd?.g.dir)return;ps(`$d=(${psq(wd.g.dir)}).TrimEnd('\\')+'\\';Get-Process|Where-Object{$_.Path -and $_.Path.StartsWith($d,[StringComparison]::OrdinalIgnoreCase)}|Stop-Process -Force`)}
+app.on('will-quit',stopWatch);
+
+// ---------- Mise à jour automatique (version installée avec l'installeur, via les « releases » GitHub) ----------
+let AU={packaged:app.isPackaged,state:'idle',ver:'',pct:0,err:'',checked:0},au=null,auChk=()=>{};
+const auSend=p=>{AU={...AU,...p};try{win?.webContents.send('au',AU)}catch{}};
+function auInit(){
+  if(!app.isPackaged||au)return;
+  try{au=require('electron-updater').autoUpdater}catch{return}
+  au.autoDownload=true;au.autoInstallOnAppQuit=true;au.allowPrerelease=false;au.logger=null;
+  au.on('checking-for-update',()=>auSend({state:'checking',err:''}));
+  au.on('update-available',i=>auSend({state:'downloading',ver:i.version,pct:0}));
+  au.on('update-not-available',()=>auSend({state:'uptodate',checked:Date.now()}));
+  au.on('download-progress',p=>auSend({state:'downloading',pct:Math.round(p.percent||0)}));
+  au.on('update-downloaded',i=>{auSend({state:'ready',ver:i.version,pct:100});try{new Notification({title:'ibis',body:`La version ${i.version} est prête : elle s’installera à la fermeture d’ibis.`}).show()}catch{}});
+  au.on('error',e=>auSend({state:'error',err:String(e?.message||e).split('\n')[0].slice(0,160)}));
+  auChk=()=>{if(AU.state==='downloading'||AU.state==='ready')return;au.checkForUpdates().catch(()=>{})};
+  setTimeout(auChk,8000);setInterval(auChk,4*36e5)}   // au démarrage, puis toutes les 4 h
+app.whenReady().then(()=>setTimeout(auInit,3000));
+ipcMain.handle('auState',()=>AU);
+ipcMain.handle('auCheck',()=>{auChk()});
+ipcMain.handle('auInstall',()=>{if(au&&AU.state==='ready'){stopWatch();au.quitAndInstall(true,true)}});   // silencieux, puis ibis se relance

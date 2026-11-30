@@ -1,5 +1,67 @@
-{"name":"ibis","productName":"ibis","version":"0.9.0","description":"Launcher de jeux glass pour Windows 11","main":"main.js",
-"scripts":{"start":"electron .","server":"node server/server.js","build":"electron-builder --win"},
-"dependencies":{"ws":"^8.18.0"},
-"devDependencies":{"electron":"^33.0.0","electron-builder":"^25.0.0"},
-"build":{"appId":"dev.ibis.launcher","win":{"target":"nsis"},"files":["main.js","preload.js","media.ps1","build/icon.ico","renderer/**"]}}
+{
+ "name": "ibis",
+ "productName": "ibis",
+ "version": "0.18.1",
+ "description": "Launcher de jeux glass pour Windows 11",
+ "main": "main.js",
+ "scripts": {
+  "start": "electron .",
+  "server": "node server/server.js",
+  "build": "electron-builder --win",
+  "release": "electron-builder --win --publish always"
+ },
+ "dependencies": {
+  "ws": "^8.18.0",
+  "electron-updater": "^6.3.9"
+ },
+ "devDependencies": {
+  "electron": "^33.0.0",
+  "electron-builder": "^25.0.0"
+ },
+ "build": {
+  "appId": "dev.ibis.launcher",
+  "win": {
+   "target": [
+    {
+     "target": "nsis",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "build/icon.ico"
+  },
+  "files": [
+   "main.js",
+   "preload.js",
+   "media.ps1",
+   "build/icon.ico",
+   "build/inject.ps1",
+   "build/launchers.js",
+   "renderer/**"
+  ],
+  "productName": "ibis",
+  "artifactName": "ibis-setup-${version}.exe",
+  "directories": {
+   "output": "dist"
+  },
+  "nsis": {
+   "oneClick": true,
+   "perMachine": false,
+   "runAfterFinish": true,
+   "createDesktopShortcut": true,
+   "createStartMenuShortcut": true,
+   "shortcutName": "ibis",
+   "deleteAppDataOnUninstall": false
+  },
+  "publish": [
+   {
+    "provider": "github",
+    "owner": "TON_PSEUDO_GITHUB",
+    "repo": "ibis",
+    "releaseType": "release"
+   }
+  ]
+ },
+ "author": "ibis"
+}
