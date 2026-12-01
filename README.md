@@ -4,11 +4,7 @@
 Double-clique sur `ibis-setup-X.exe` : c'est tout (aucun Node.js requis). Windows peut afficher « Windows a protégé votre PC » car l'installeur n'est pas signé :
 clique sur *Informations complémentaires* puis *Exécuter quand même*. Ensuite, ibis se met à jour tout seul.
 
-## Publier une version (pour toi)
-1. Une seule fois : dans `package.json`, remplace `TON_PSEUDO_GITHUB` par ton pseudo GitHub, crée le dépôt `ibis` **public** (les mises à jour sont lues sur ses « releases ») et pousse le projet.
-2. À chaque version : augmente `version` dans `package.json` et note les changements dans `CHANGELOG.md`, puis `git commit`, `git tag v0.13.1` et `git push --tags`.
-   GitHub construit l'installeur et publie la release ; les amis reçoivent la mise à jour dans les 4 heures (ou au prochain démarrage).
-   Sans GitHub : `npm run build` crée `dist/ibis-setup-X.exe` et `dist/latest.yml`.
+
 
 ## Lancer (développement)
 1. Installer Node.js 20+ (https://nodejs.org)
