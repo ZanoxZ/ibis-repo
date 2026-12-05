@@ -178,7 +178,12 @@ function mmUpdate(force){mmTrack();if(S.v!=='media'||!document.getElementById('m
       <div class=mmprog><small id=mmp1>0:00</small><i class=mmpr><u id=mmpu></u></i><small id=mmp2>0:00</small></div>`;
     $i('mmsm').innerHTML=MMS?`<div class="mmsm"><div class=mmsmh>Écouter avec…</div>${MSRC_L.map(s=>`<div class="mmrow"><button class="f mmsr${s[0]===src[0]?' sel':''}" data-wa=mmsrc data-v="${s[0]}">${mmBadge(s[0])}<span><b>${E(s[1])}</b><small>${s[0]==='all'?'Toutes les applications':s[3]?'Site web, via ton navigateur':s[0]==='web'?'Chrome, Edge, Firefox…':'Application Windows'}</small></span>${s[0]===src[0]?'<em>✓</em>':''}</button>${s[3]?`<button class="f mmop" data-a=openurl data-v="${s[3]}" title="Ouvrir le site">↗</button>`:''}</div>`).join('')}<small class=dim>Pour un site, ouvre-le avec ↗ puis lance ta musique : ibis affiche ce que le navigateur joue.</small></div>`:''}
   if(m){const pos=Math.min(m.len||1e9,(m.pos||0)+(pl?(performance.now()-mAt)/1000:0)),u=$i('mmpu');if(u)u.style.width=(m.len?pos/m.len*100:0)+'%';const a=$i('mmp1'),b=$i('mmp2');if(a)a.textContent=mmFmt(pos);if(b)b.textContent=m.len?mmFmt(m.len):'--:--'}}
-const _mu=mediaUpdate;mediaUpdate=function(){_mu.apply(this,arguments);mmUpdate()};
+/* pochette de secours : si Windows ne donne pas d'image, on la cherche sur Internet (désactivable dans Réglages) */
+const COV={};
+function covFallback(){const m=(typeof media!=='undefined')?media:null;if(!m||m.none||m.art||!m.t||!m.k||db?.cfg?.covnet===false)return;
+  const k=m.k,c=COV[k];if(c!==undefined){if(c&&!m.art){mArt[k]=c;m.art=c;MMG='';mmUpdate(true)}return}
+  COV[k]=null;setTimeout(async()=>{if(!media||media.k!==k||media.art)return;const u=await api.coverFind(m.t,m.a).catch(()=>null);COV[k]=u||false;if(u&&media&&media.k===k&&!media.art){mArt[k]=u;media.art=u;MMG='';mediaUpdate()}},2500)}
+const _mu=mediaUpdate;mediaUpdate=function(){_mu.apply(this,arguments);covFallback();mmUpdate()};
 setInterval(()=>mmUpdate(),1000);
 document.addEventListener('click',e=>{if(MMS&&!e.target.closest?.('.mmsm,.mmsrcb')){MMS=false;mmUpdate(true)}});
 ACT.mmsrcmenu=()=>{MMS=!MMS;mmUpdate(true);if(MMS)setTimeout(()=>document.querySelector('.mmsr.sel,.mmsr')?.focus(),30)};

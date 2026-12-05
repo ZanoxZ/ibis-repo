@@ -93,7 +93,7 @@
 
 /* ============ onglet Multimédia ============ */
 #top button.ico.on{background:color-mix(in srgb,var(--acc) 30%,transparent)}
-.mm{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;margin:2px 0 0;min-height:calc(100vh - 118px);display:grid;grid-template-rows:auto 1fr auto;gap:14px;padding:20px 28px 22px;color:#fff;text-shadow:none;animation:pop .45s cubic-bezier(.2,.9,.3,1.2) backwards}
+.mm{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;margin:2px 0 0;min-height:calc(100vh - 156px);display:grid;grid-template-rows:auto 1fr auto;gap:14px;padding:20px 28px 22px;color:#fff;text-shadow:none;animation:pop .45s cubic-bezier(.2,.9,.3,1.2) backwards}
 .mm::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,8,20,.25),rgba(6,8,20,.62))}
 .mmbg{position:absolute;inset:-60px;z-index:-2;background:linear-gradient(135deg,var(--g1,#4a5bb0),var(--g2,#14182b)) center/cover;filter:blur(54px) saturate(1.6) brightness(.62);transform:scale(1.15);transition:background-image .8s}
 .mmclk{display:grid;justify-items:center;line-height:1}
@@ -154,3 +154,5 @@
 .mmsm>small{padding:6px 8px 2px;font-size:11px;line-height:1.35}
 @media(max-width:900px){.mmmain{grid-template-columns:1fr}.mmq{display:none}.mmnow{display:none}.mmbar{flex-wrap:wrap;border-radius:28px}}
 .noanim .eq s{animation:none!important}
+
+.mmnoart{display:grid!important;place-items:center}

@@ -359,6 +359,15 @@ ipcMain.handle('padStatus',async()=>{const drv=(await ps("if(Get-Service ViGEmBu
   return{drv,dll:fs.existsSync(path.join(padDir(),'Nefarius.ViGEm.Client.dll'))}});
 ipcMain.handle('padInstall',()=>new Promise(res=>{try{const p=psFile('padinstall.ps1',['-Dir',padDir()]);let o='';p.stdout.on('data',s=>o+=s);p.on('exit',()=>{logLine('PADINSTALL '+o.trim().slice(0,200));res(/OK/.test(o)?{ok:true}:{error:o.trim().replace(/^ERREUR\s*/,'')||'échec'})});p.on('error',x=>res({error:String(x.message||x)}))}catch(x){res({error:String(x.message||x)})}}));
 
+// ---------- Pochette de secours : quand Windows ne fournit pas d'image, on la cherche (iTunes puis Deezer) ----------
+const covCache=new Map();
+ipcMain.handle('coverFind',async(e,title,artist)=>{try{const t=String(title||'').slice(0,120),a=String(artist||'').slice(0,120);if(!t)return null;
+  const k=(a+'|'+t).toLowerCase();if(covCache.has(k))return covCache.get(k);
+  const q=encodeURIComponent((a+' '+t).trim());let u=null;
+  try{const r=await(await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=1&term='+q,{signal:AbortSignal.timeout(6000)})).json();u=(r.results?.[0]?.artworkUrl100||'').replace(/\/\d+x\d+bb\./,'/600x600bb.')||null}catch{}
+  if(!u)try{const r=await(await fetch('https://api.deezer.com/search?limit=1&q='+q,{signal:AbortSignal.timeout(6000)})).json();u=r.data?.[0]?.album?.cover_big||null}catch{}
+  if(u&&!/^https:\/\//.test(u))u=null;covCache.set(k,u);return u}catch{return null}});
+
 // ---------- Lien de bannière : transforme un lien de PAGE (Klipy, Tenor, Giphy…) en lien direct vers le GIF / la vidéo ----------
 ipcMain.handle('resolveMedia',async(e,raw)=>{try{
   const u=new URL(String(raw).trim());if(!/^https?:$/.test(u.protocol))throw new Error('Adresse invalide');

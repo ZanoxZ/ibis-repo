@@ -35,7 +35,7 @@ while($true){
       $p=Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
       $k="$($p.Title)|$($p.Artist)";$art=''
       if($k -ne $last){$last=$k;$have=$false;$tries=0}
-      if(-not $have -and $tries -lt 10){
+      if(-not $have -and $tries -lt 40){
         $tries++
         try{if($p.Thumbnail){
           $st=Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
