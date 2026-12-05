@@ -1,5 +1,6 @@
 # Journal des versions d'ibis
 
+<<<<<<< HEAD
 
 ## 0.22.0
 - Nouvel onglet **Multimédia** (icône ♪ dans la barre du haut, dans la barre d'icônes du mode Switch, et entre Bibliothèque et Réglages avec LB/RB) : grande pochette de ce que tu écoutes, fond flouté aux couleurs de la pochette, grosse horloge, liste « À l'écoute » des derniers titres, pochettes précédentes en éventail, barre de lecture (précédent / lecture / suivant, progression)
@@ -38,6 +39,8 @@
 - Sécurité : la fermeture forcée d'un jeu et sa surveillance passent toujours par `safeDir` (jamais un dossier trop large) ; le lecteur multimédia ne plante plus si son script manque
 - Journal d'erreurs et bouton « Copier le diagnostic »
 - `publish.owner` renseigné (ZanoxZ) pour les mises à jour automatiques
+=======
+>>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 ## 0.18.1
 - Fond vidéo : détection des vidéos figées (le temps n'avance plus alors que la lecture n'est ni en pause ni terminée, cas typique des grosses vidéos 4K). La vidéo repart du début, puis est rechargée si elle reste bloquée
 - Fond vidéo plus léger : plus de filtre CSS sur la vidéo quand le flou est à 0 (l'assombrissement passe par un simple calque), ce qui allège beaucoup le rendu en 4K
