@@ -1,0 +1,41 @@
+{
+  "version": 5,
+  "name": "ibis",
+  "request": "le mode grille n'est pas totalement comme je le veux les truc sont pas bien allignée et fait pas assez console 3ds wii u je veux quil rend comme l'image tiré du projet iisu mais gard l'identité artistique actuel du projet et si tu peux m'est la mise a jour sur github pour la mise a jour automatique deja intégré",
+  "target": {
+    "kind": "none"
+  },
+  "stack": "Electron",
+  "status": "needs_you",
+  "note": "Kimi K3.1 Pro (OpenRouter): OpenRouter answered 402: This request requires more credits, or fewer max_tokens. You requested up to 131072 tokens, but can only afford 2000. To increase, visit https://openrouter.ai/workspaces/default/keys/633b980c74e0964f63bf5806a7e051b149f2ebdf20b0fdb43db8cb959ff8c27b and adjust the key's total limit. The request was rejected; see the message.",
+  "created_ms": 1796248320106,
+  "updated_ms": 1796248344087,
+  "checks": [],
+  "agent_session": null,
+  "capture_deep": false,
+  "allowed_actions": [],
+  "last_reply": "",
+  "asset_budget_usd": 5.0,
+  "generate_assets": false,
+  "app_in_root": true,
+  "start_files": [
+    ".github",
+    ".gitignore",
+    "CHANGELOG.md",
+    "README.md",
+    "build",
+    "dist",
+    "files",
+    "files.zip",
+    "install-widgets.js",
+    "main.js",
+    "media.ps1",
+    "node_modules",
+    "package-lock.json",
+    "package.json",
+    "preload.js",
+    "renderer",
+    "server",
+    "sontheme"
+  ]
+}
