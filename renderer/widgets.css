@@ -156,3 +156,17 @@
 .noanim .eq s{animation:none!important}
 
 .mmnoart{display:grid!important;place-items:center}
+
+/* ============ bibliothèque / collections : grille façon console ============ */
+:root{--gw:150px}
+.bar{align-items:center}
+.bar .chipb{border-radius:99px;font-weight:600}
+.gsz{display:flex;align-items:center;gap:9px;padding:6px 16px;border-radius:99px;background:var(--glass,rgba(255,255,255,.09));border:1px solid var(--brd,rgba(255,255,255,.16))}
+.gsz svg{width:16px;height:16px;opacity:.75;flex:none}.gsz input{padding:0;border:0;background:none;box-shadow:none;width:130px;min-width:0;accent-color:var(--acc)}
+.grid{grid-template-columns:repeat(auto-fill,minmax(var(--gw),1fr));justify-content:center;gap:calc(var(--gw)*.15);padding:28px 20px 40px}
+.grid>*{contain-intrinsic-size:auto calc(var(--gw)*1.5)}
+.grid .cov{width:100%;aspect-ratio:2/3;border-radius:calc(var(--gw)*.11);border:2px solid rgba(255,255,255,.24);box-shadow:0 10px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .2s cubic-bezier(.2,.9,.3,1.25),box-shadow .2s}
+.grid .cov::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(155deg,rgba(255,255,255,.26),transparent 38%)}
+.grid .cov .t{font-size:calc(var(--gw)*.085);font-weight:600;padding:30px 10px 9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid .cov .pb{z-index:3}
+.grid .cov.f:focus,.grid .cov:hover{transform:translateY(-6px) scale(1.09);z-index:5;outline:4px solid var(--acc);outline-offset:3px;box-shadow:0 0 30px color-mix(in srgb,var(--acc) 65%,transparent),0 20px 44px rgba(0,0,0,.5)}

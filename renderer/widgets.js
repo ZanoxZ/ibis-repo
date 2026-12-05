@@ -143,6 +143,17 @@ function topIcons(){if(!window.ICO)return;for(const b of document.querySelectorA
 const _topbar=topbar;topbar=function(){_topbar.apply(this,arguments);topIcons();
   const bl=document.querySelector('#top .bell');if(bl&&window.ICO&&!document.querySelector('#top [data-v=media]'))bl.insertAdjacentHTML('beforebegin',`<button data-a=go data-v=media title="Multimédia" class="ico${S.v==='media'?' on':''}">${ICO.media}</button>`)};
 
+/* ---------- LB / RB : dans l'accueil Switch, ils font défiler la barre d'icônes ---------- */
+window.swDock=d=>{if(S.v!=='home'||!document.getElementById('swr')||document.querySelector('#modal.on')||FP.open)return false;
+  const B=$$('.swd .sw-c'),a=document.activeElement;let i=B.indexOf(a);if(i<0)i=d>0?-1:B.length;i=Math.max(0,Math.min(B.length-1,i+d));B[i]?.focus();snd('move');return true};
+
+/* ---------- bibliothèque en grille façon console : tuiles alignées, taille réglable ---------- */
+const _lib=V.library;
+V.library=function(){const h=_lib.call(V);
+  return h.replace('</div><div class=grid id=grid>',`<label class=gsz title="Taille des tuiles"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.500" y="1.500" width="5" height="5" rx="1.500" fill="currentColor"/><rect x="9.500" y="1.500" width="5" height="5" rx="1.500" fill="currentColor"/><rect x="1.500" y="9.500" width="5" height="5" rx="1.500" fill="currentColor"/><rect x="9.500" y="9.500" width="5" height="5" rx="1.500" fill="currentColor"/></svg><input type=range min=110 max=240 step=5 data-k=cfg.gsz value="${db.cfg.gsz||150}"></label></div><div class=grid id=grid>`)};
+const gsz=()=>document.documentElement.style.setProperty('--gw',(db.cfg.gsz||150)+'px');
+document.addEventListener('input',e=>{if(e.target.dataset?.k==='cfg.gsz'){db.cfg.gsz=e.target.value;gsz()}});
+
 /* ---------- onglet Multimédia : pochette, historique, choix de la source ---------- */
 let MH=[],MMS=false,MMK='',MMG='';
 const MS_COL={all:'#a78bfa',Spotify:'#22c55e',AppleMusic:'#fb7185',Amazon:'#38bdf8',Deezer:'#a855f7',ytm:'#ef4444',sc:'#fb923c',spw:'#16a34a',web:'#94a3b8'};
@@ -197,7 +208,7 @@ V.home=function(){const h=H();
   return wView()};
 const fit=()=>{const g=document.getElementById('hg');if(g){const C=H().c;g.style.setProperty('--cell',((g.clientWidth-12*(C-1))/C)+'px')}};
 const _render=render;
-render=function(){_render.apply(this,arguments);fit();$$('#hg video').forEach(v=>v.play().catch(()=>{}));MMG='';mmUpdate(true);swFocus();const sr=document.getElementById('swr');if(sr)setTimeout(()=>sr.classList.remove('in'),1300)};
+render=function(){_render.apply(this,arguments);fit();$$('#hg video').forEach(v=>v.play().catch(()=>{}));MMG='';mmUpdate(true);gsz();swFocus();const sr=document.getElementById('swr');if(sr)setTimeout(()=>sr.classList.remove('in'),1300)};
 addEventListener('resize',fit);
 setInterval(()=>{const d=new Date();$$('.wclk').forEach(el=>{el.firstChild.textContent=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',hour12:el.dataset.h12==='1'});el.lastChild.textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})})},1000);
 

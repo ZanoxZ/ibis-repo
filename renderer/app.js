@@ -68,7 +68,7 @@ const perf=()=>{const c=db.cfg,k=(key,t,d)=>`<label class=line>${t}<input type=c
   <div class="glass sec"><h3>Mode console</h3>${k('console','Plein écran, curseur masqué')}${k('autostart','Lancer ibis au démarrage de Windows')}${k('splash','Animation au démarrage',1)}<label class=line>Taille de l’interface<input type=range min=80 max=160 data-k=cfg.scale value="${c.scale||100}"></label></div>`};
 const applyConsole=()=>{document.body.classList.remove('nocur');clearTimeout(ci);if(db.cfg.console)ci=setTimeout(()=>document.body.classList.add('nocur'),3000)};
 addEventListener('mousemove',e=>{if(e.movementX||e.movementY)usingGp=0;applyConsole()});
-const cyc=d=>{if(locked)return;const L=['home','library','media','settings'],i=L.indexOf(S.v);S.stack=[];S.v=L[(i<0?0:i+d+L.length)%L.length];vt(render)};
+const cyc=d=>{if(locked)return;if(window.swDock&&window.swDock(d))return;const L=['home','library','media','settings'],i=L.indexOf(S.v);S.stack=[];S.v=L[(i<0?0:i+d+L.length)%L.length];vt(render)};
 // ---- Thèmes, fonds, musique d'ambiance, clavier à l'écran ----
 let mel=null,gen=null,oskT=null,oskV='',oskL='a',oskSh=0,usingGp=0,mtm=0;
 const THEMES=[['nuit','Nuit','#4fd1c5'],['wiiu','Wii U','#1fb2e6'],['ds3','3DS','#e4002b'],['sakura','Sakura','#ff7eb6'],['neon','Néon','#b07cff'],['foret','Forêt','#5fd38d']];
