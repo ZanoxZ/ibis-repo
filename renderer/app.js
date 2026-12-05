@@ -3,29 +3,18 @@ const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'
 const CONS={'Wii':['Dolphin','iso,rvz,wbfs','-b -e "{rom}"'],'GameCube':['Dolphin','iso,rvz,gcm,ciso','-b -e "{rom}"'],'Wii U':['Cemu','wua,wud,wux,rpx','-f -g "{rom}"'],'Switch':['Ryujinx','nsp,xci','"{rom}"'],'3DS':['Azahar','3ds,cci,cxi','"{rom}"'],'DS':['melonDS','nds','"{rom}"'],'PSP':['PPSSPP','iso,cso,pbp','"{rom}"'],'PS1':['DuckStation','cue,chd','-batch -- "{rom}"'],'PS2':['PCSX2','iso,chd','-batch -- "{rom}"'],'PS3':['RPCS3','iso','"{rom}"'],'Xbox 360':['Xenia','iso,xex','"{rom}"'],'GBA':['mGBA','gba','-f "{rom}"'],'SNES':['Snes9x','sfc,smc','"{rom}"']};
 let db,S={v:'home',stack:[],id:null,q:'',f:'Tous',chat:null},ws,pres={},chats={},now=null,bgUrl='',ac;
 const byId=id=>db.games.find(g=>g.id===id),save=()=>api.save(db);
-<<<<<<< HEAD
 const PL={steam:['Steam','#66c0f4'],recomp:['Recomp','#b07cff'],epic:['Epic Games','#dfe3ee'],gog:['GOG','#b57cf0'],xbox:['Xbox','#5fd35f'],ea:['EA','#ff5a4f'],ubisoft:['Ubisoft','#3aa0ff'],bnet:['Battle.net','#2d9bff']},LAU=['epic','gog','xbox','ea','ubisoft','bnet'];
 const plat=g=>g.type==='rom'?g.con:(PL[g.type]?.[0]||'PC');
 const pb=g=>LAU.includes(g.type)?`<span class=pb style="--c:${PL[g.type][1]}">${PL[g.type][0]}</span>`:'';
 const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360;
 const ph=n=>`<div class=ph style="background:linear-gradient(135deg,hsl(${hue(n)} 55% 45%),hsl(${hue(n)+50} 55% 22%))">${E(n.trim().slice(0,2).toUpperCase())}</div>`;
 const gc=(g,i=0)=>`<div class="f card cov" tabindex=0 style="--i:${i}" data-a=game data-v="${E(g.id)}">${ph(g.name)}${g.cover?`<img src="${E(g.cover)}">`:''}${pb(g)}<span class=t>${E(g.name)}</span></div>`;
-=======
-const plat=g=>g.type==='rom'?g.con:g.type==='steam'?'Steam':g.type==='recomp'?'Recomp':'PC';
-const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360;
-const ph=n=>`<div class=ph style="background:linear-gradient(135deg,hsl(${hue(n)} 55% 45%),hsl(${hue(n)+50} 55% 22%))">${E(n.trim().slice(0,2).toUpperCase())}</div>`;
-const gc=(g,i=0)=>`<div class="f card cov" tabindex=0 style="--i:${i}" data-a=game data-v="${E(g.id)}">${ph(g.name)}${g.cover?`<img src="${E(g.cover)}">`:''}<span class=t>${E(g.name)}</span></div>`;
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 const fmt=ms=>!ms?'Jamais joué':ms<36e5?Math.round(ms/6e4)+' min':(ms/36e5).toFixed(1)+' h';
 const clk=()=>new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const online=()=>Object.values(pres).filter(p=>p.on).length;
 const toUrl=p=>'file:///'+p.replace(/\\/g,'/');
 const vt=f=>document.startViewTransition?document.startViewTransition(f):f();
-<<<<<<< HEAD
 const av=(P,c='')=>P.anim?(/\.(mp4|webm)(\?|$)/i.test(P.anim)?`<video class="av ${c}" src="${E(P.anim)}" autoplay loop muted playsinline></video>`:`<img class="av ${c}" src="${E(P.anim)}">`):P.photo?`<img class="av ${c}" src="${P.photo}">`:`<span class="av ${c}">${E(P.emoji||'👤')}</span>`;
-=======
-const av=(P,c='')=>P.photo?`<img class="av ${c}" src="${P.photo}">`:`<span class="av ${c}">${E(P.emoji||'👤')}</span>`;
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 // Sons : mélodies de base + styles (forme d'onde, hauteur) ; chaque événement peut être remplacé par un fichier audio
 const MEL={move:[[520,.05]],ok:[[660,.07],[880,.1]],back:[[440,.07],[330,.1]],play:[[523,.09],[659,.09],[784,.2]],notif:[[880,.09],[1175,.14]]};
 const PACKS={doux:['sine',1],arcade:['square',1.25],cristal:['triangle',2],grave:['sawtooth',.55]};
@@ -38,11 +27,7 @@ function snd(ev){if(db.cfg.mute)return;const v=(db.cfg.vol??50)/100,p=db.cfg.snd
 const sons=()=>`<div class="glass sec"><h3>Sons</h3><label class=line>Couper tous les sons<input type=checkbox class=f data-k=cfg.mute ${db.cfg.mute?'checked':''}></label><label class=line>Volume<input type=range min=0 max=100 data-k=cfg.vol value="${db.cfg.vol??50}"></label><label class=line>Style des sons<select class=f data-k=cfg.pack>${Object.keys(PACKS).map(k=>`<option ${k===(db.cfg.pack||'doux')?'selected':''}>${k}</option>`).join('')}</select></label>${Object.entries(EVN).map(([k,n])=>`<div class=line><b style="width:130px">${n}</b><small style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${db.cfg.snd?.[k]?E(db.cfg.snd[k].split(/[\\/]/).pop()):'Son par défaut'}</small><button class=f data-a=sndtest data-v=${k}>▶</button><button class=f data-a=sndpick data-v=${k}>Fichier…</button><button class=f data-a=sndreset data-v=${k}>↺</button></div>`).join('')}<small class=dim>Formats : wav, mp3, ogg, flac. Le fichier est copié dans ibis.</small></div>`;
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
 const list=()=>db.games.filter(g=>(S.f==='Tous'||plat(g)===S.f)&&g.name.toLowerCase().includes(S.q.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)).map(gc).join('');
-<<<<<<< HEAD
 const look=()=>{const s=document.documentElement.style;db.cfg.acc?s.setProperty('--acc',db.cfg.acc):s.removeProperty('--acc');document.documentElement.dataset.theme=db.cfg.theme||'nuit';db.cfg.bgblur!=null?s.setProperty('--bgblur',db.cfg.bgblur+'px'):s.removeProperty('--bgblur');db.cfg.bgdim!=null?s.setProperty('--bgbr',1-db.cfg.bgdim/100):s.removeProperty('--bgbr');s.setProperty('--blur',(db.cfg.blur??26)+'px');document.documentElement.classList.toggle('noanim',!!db.cfg.noanim);s.zoom=(db.cfg.scale||100)/100;$('#bgv')?.classList.toggle('fx',(+db.cfg.bgblur||0)>0)};
-=======
-const look=()=>{const s=document.documentElement.style;db.cfg.acc?s.setProperty('--acc',db.cfg.acc):s.removeProperty('--acc');document.documentElement.dataset.theme=db.cfg.theme||'nuit';db.cfg.bgblur!=null?s.setProperty('--bgblur',db.cfg.bgblur+'px'):s.removeProperty('--bgblur');db.cfg.bgdim!=null?s.setProperty('--bgbr',1-db.cfg.bgdim/100):s.removeProperty('--bgbr');s.setProperty('--blur',(db.cfg.blur??26)+'px');document.documentElement.classList.toggle('noanim',!!db.cfg.noanim);s.zoom=(db.cfg.scale||100)/100};
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 
 let M=null,artBusy=0;
 let askR=null,hintsGp=0,ci;
@@ -71,10 +56,7 @@ async function artSearch(){const el=$('#ar');if(!el)return;const r=await api.art
   el.innerHTML=r.length?r.map(x=>`<button class="f mrow" data-a=asgame data-v="${x.id}">${E(x.name)}</button>`).join(''):'<p class=dim>Aucun résultat : essaie le nom du jeu d’origine ou un autre nom.</p>'}
 // ---- Mode jeu / mode console ----
 const kl=()=>(db.cfg.kill||'').split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean);
-<<<<<<< HEAD
 const optOpt=()=>{const c=db.cfg;return{prio:c.optprio!==false,gpu:c.optgpu!==false,gm:c.optgm!==false,ui:c.optui!==false,dvr:!!c.optdvr}};
-=======
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 const gmOpt=()=>({kill:kl(),force:!!db.cfg.killForce,boost:!!db.cfg.boost,power:!!db.cfg.power,relaunch:db.cfg.relaunch!==false});
 const ask=run=>new Promise(r=>{askR=r;modal(`<h3>Mode jeu</h3><p>Pour libérer de la RAM, ibis va fermer : <b>${E(run.map(n=>n.replace(/\.exe$/i,'')).join(', '))}</b></p><small class=dim>Les applications se ferment normalement et peuvent te proposer d’enregistrer. Elles seront relancées après la partie.</small><div class=acts><button class="f primary" data-a=askyes>Fermer et jouer</button><button class=f data-a=asknow>Jouer sans fermer</button><button class=f data-a=mclose>Annuler</button></div>`)});
 async function gmPicker(){modal('<h3>Applications à fermer</h3><p class=dim>Chargement…</p>');const L=await api.gmList(),cur=kl().map(x=>x.toLowerCase());
@@ -82,7 +64,6 @@ async function gmPicker(){modal('<h3>Applications à fermer</h3><p class=dim>Cha
   b.innerHTML=`<h3>Applications à fermer en jeu</h3><div class=ml>${L.map(x=>{const on=cur.includes(x.name.toLowerCase());return`<button class="f mrow ${on?'sel':''}" data-a=gmtog data-v="${E(x.name)}"><i>${on?'✔':'＋'}</i> ${E(x.name)} <small>${E(x.title.slice(0,40))}</small></button>`}).join('')||'<p class=dim>Aucune application détectée.</p>'}</div><button class="f primary" data-a=mclose>Terminé</button>`}
 const perf=()=>{const c=db.cfg,k=(key,t,d)=>`<label class=line>${t}<input type=checkbox class=f data-k="cfg.${key}" ${(d?c[key]!==false:c[key])?'checked':''}></label>`;
   return`<div class="glass sec"><h3>Mode jeu</h3>${k('gm','Activer le mode jeu avant chaque partie')}<label>Applications à fermer (noms de processus, séparés par des virgules)<input class=f data-k=cfg.kill value="${E(c.kill||'')}" placeholder="Discord, chrome, Spotify"></label><button class=f data-a=gmpick>＋ Choisir parmi les applications ouvertes</button>${k('ask','Demander confirmation avant de fermer',1)}${k('relaunch','Relancer les applications après la partie',1)}${k('killForce','Forcer la fermeture (risque de perdre des données)')}${k('boost','Priorité élevée pour le jeu')}${k('power','Plan d’alimentation « Performances élevées » pendant le jeu')}<small class=dim>L’Explorateur, Steam et les processus système ne sont jamais fermés. Raccourcis globaux : Ctrl+Alt+I revient à ibis, Ctrl+Alt+Q quitte le jeu en cours.</small></div>
-<<<<<<< HEAD
   <div class="glass sec"><h3>Optimisation des performances</h3>${k('opt','Optimiser automatiquement chaque jeu lancé',1)}${k('optprio','Priorité processeur élevée pour le jeu (Steam, Epic, GOG, Xbox, émulateurs…)',1)}${k('optgpu','Carte graphique haute performance (portables avec 2 GPU)',1)}${k('optgm','Activer le Mode jeu de Windows pendant la partie',1)}${k('optui','Mettre ibis en veille pendant la partie (fond, animations, priorité réduite)',1)}${k('optdvr','Couper l’enregistrement en arrière-plan de la Xbox Game Bar pendant la partie')}<small class=dim>Tout est annulé à la fin de la partie, sauf le choix du GPU, que Windows garde pour ce jeu (réglable dans Paramètres › Système › Affichage › Graphiques). Aucun droit administrateur requis. Pour libérer de la mémoire, utilise aussi « Mode jeu » ci-dessus.</small></div>
   <div class="glass sec"><h3>Mode console</h3>${k('console','Plein écran, curseur masqué')}${k('autostart','Lancer ibis au démarrage de Windows')}${k('splash','Animation au démarrage',1)}<label class=line>Taille de l’interface<input type=range min=80 max=160 data-k=cfg.scale value="${c.scale||100}"></label></div>`};
 const applyConsole=()=>{document.body.classList.remove('nocur');clearTimeout(ci);if(db.cfg.console)ci=setTimeout(()=>document.body.classList.add('nocur'),3000)};
@@ -144,24 +125,6 @@ async function animLoop(url){clearTimeout(animT);animFor=url;
 const MCTX={home:'menu',library:'menu',col:'menu',profile:'menu',game:'jeu',friends:'amis',settings:'reglages'};
 const MNAME={menu:'Menus',jeu:'Fiche d’un jeu',amis:'Amis',reglages:'Réglages',code:'Écran de code'};   // « code » : seulement si un code d'accès est défini
 const MSHIFT={menu:1,jeu:.84,amis:1.19,reglages:1.12,code:.9};
-=======
-  <div class="glass sec"><h3>Mode console</h3>${k('console','Plein écran, curseur masqué')}${k('autostart','Lancer ibis au démarrage de Windows')}<label class=line>Taille de l’interface<input type=range min=80 max=160 data-k=cfg.scale value="${c.scale||100}"></label></div>`};
-const applyConsole=()=>{document.body.classList.remove('nocur');clearTimeout(ci);if(db.cfg.console)ci=setTimeout(()=>document.body.classList.add('nocur'),3000)};
-addEventListener('mousemove',e=>{if(e.movementX||e.movementY)usingGp=0;applyConsole()});
-const cyc=d=>{if(locked)return;const L=['home','library','friends','settings'],i=L.indexOf(S.v);S.stack=[];S.v=L[(i<0?0:i+d+L.length)%L.length];vt(render)};
-// ---- Thèmes, fonds, musique d'ambiance, clavier à l'écran ----
-let mel=null,gen=null,oskT=null,oskV='',oskL='a',oskSh=0,usingGp=0,mtm=0;
-const THEMES=[['nuit','Nuit','#4fd1c5'],['wiiu','Wii U','#1fb2e6'],['ds3','3DS','#e4002b'],['sakura','Sakura','#ff7eb6'],['neon','Néon','#b07cff'],['foret','Forêt','#5fd38d']];
-function applyBg(){const m=db.cfg.bgmode||'jeu',b=$('#bg'),v=$('#bgv'),vid=m==='video'&&db.cfg.bgvid;
-  b.classList.toggle('anim',m==='degrade');v.style.display=vid?'block':'none';b.style.display=vid?'none':'';
-  if(vid){if(v.dataset.s!==db.cfg.bgvid){v.src=db.cfg.bgvid;v.dataset.s=db.cfg.bgvid}v.play().catch(()=>{})}else v.pause?.();
-  if(m==='image')b.style.backgroundImage=db.cfg.bgimg?`url("${db.cfg.bgimg}")`:'';else if(m!=='jeu')b.style.backgroundImage='';
-  bgUrl='';if(m==='jeu'&&S.v==='game')setBg(byId(S.id))}
-// Musique : piste perso par menu, sinon ambiance générée (accords doux)
-const MCTX={home:'menu',library:'menu',col:'menu',profile:'menu',game:'jeu',friends:'amis',settings:'reglages'};
-const MNAME={menu:'Menus',jeu:'Fiche d’un jeu',amis:'Amis',reglages:'Réglages'};
-const MSHIFT={menu:1,jeu:.84,amis:1.19,reglages:1.12};
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 const CH=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,329.6]];
 const fade=(el,to,ms=900,done)=>{clearInterval(el._f);const from=el.volume,t0=performance.now();el._f=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);el.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(el._f);done?.()}},40)};
 function chord(){if(!gen)return;const m=MSHIFT[gen.ctx]||1,t=ac.currentTime,c=CH[gen.i++%4];
@@ -172,15 +135,10 @@ function startGen(ctx,vol){ac??=new AudioContext();ac.resume();
   gen.ctx=ctx;if(gen.v!==vol){gen.v=vol;gen.g.gain.cancelScheduledValues(ac.currentTime);gen.g.gain.linearRampToValueAtTime(vol*1.1,ac.currentTime+1.5)}}
 function stopGen(){if(!gen)return;const g=gen;gen=null;clearInterval(g.t);g.g.gain.cancelScheduledValues(ac.currentTime);g.g.gain.linearRampToValueAtTime(0,ac.currentTime+.8);setTimeout(()=>g.g.disconnect(),1000)}
 function music(){clearTimeout(mtm);mtm=setTimeout(musicNow,150)}
-<<<<<<< HEAD
 const musicWhy=()=>!db.cfg.music?'musique désactivée':now?'un jeu est en cours':RP?.on?'partage d’écran en cours':VC?.room?'salon vocal en cours':document.hidden?'fenêtre masquée':media?.st==='Playing'?'une autre musique joue (lecteur multimédia)':'';
 // Écran de verrouillage : sa propre musique si un code est défini et qu'un fichier a été choisi, sinon la musique habituelle
 const codeCtx=()=>locked&&db.cfg.pin&&db.cfg.mus?.code?'code':null;
 function musicNow(){const why=musicWhy(),ctx=why?null:(codeCtx()||MCTX[S.v]||'menu'),src=ctx&&db.cfg.mus?.[ctx],vol=(db.cfg.mvol??35)/100;
-=======
-const musicWhy=()=>!db.cfg.music?'musique désactivée':now?'un jeu est en cours':document.hidden?'fenêtre masquée':media?.st==='Playing'?'une autre musique joue (lecteur multimédia)':'';
-function musicNow(){const why=musicWhy(),ctx=why?null:(MCTX[S.v]||'menu'),src=ctx&&db.cfg.mus?.[ctx],vol=(db.cfg.mvol??35)/100;
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   if(src){stopGen();
     if(mel&&mel._s===src){if(mel.paused)mel.play().catch(()=>{});if(Math.abs(mel.volume-vol)>.02)fade(mel,vol)}
     else{const old=mel;if(old)fade(old,0,600,()=>old.pause());
@@ -209,25 +167,17 @@ document.addEventListener('click',e=>{const t=e.target;if(t.matches?.('input')&&
 addEventListener('keydown',e=>{if(e.isTrusted)usingGp=0},true);
 const deco=()=>{const c=db.cfg,bm=c.bgmode||'jeu',mc=k=>c.mus?.[k]?E(c.mus[k].split(/[\\/]/).pop()):'Ambiance générée',opt=(L,cur)=>L.map(([k,n])=>`<option value=${k} ${cur===k?'selected':''}>${n}</option>`).join('');
   return`<div class="glass sec"><h3>Fond d’écran</h3><label class=line>Style<select class=f data-k=cfg.bgmode>${opt([['jeu','Pochette du jeu sélectionné'],['degrade','Dégradé animé'],['image','Mon image'],['video','Ma vidéo (boucle)']],bm)}</select></label><div class=acts><button class=f data-a=wallimg>🖼 Choisir une image</button><button class=f data-a=wallvid>🎞 Choisir une vidéo</button></div><label class=line>Flou du fond<input type=range min=0 max=40 data-k=cfg.bgblur value="${c.bgblur??(bm==='video'?0:40)}"></label><label class=line>Assombrissement du fond<input type=range min=0 max=80 data-k=cfg.bgdim value="${c.bgdim??(['wiiu','ds3'].includes(c.theme)?0:40)}"></label></div>
-<<<<<<< HEAD
   <div class="glass sec"><h3>Musique d’ambiance</h3><label class=line>Activer la musique<input type=checkbox class=f data-k=cfg.music ${c.music?'checked':''}></label><label class=line>Volume<input type=range min=0 max=100 data-k=cfg.mvol value="${c.mvol??35}"></label>${Object.entries(MNAME).filter(([k])=>k!=='code'||c.pin).map(([k,n])=>`<div class=line><b style="width:130px">${n}</b><small style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${mc(k)}</small><button class=f data-a=muspick data-v=${k}>Fichier…</button><button class=f data-a=musreset data-v=${k}>↺</button></div>`).join('')}${c.pin?'':'<small class=dim>🔒 Définis un code d’accès (Sécurité) pour choisir la musique de l’écran de code.</small>'}<small class=dim>État : ${musicWhy()||'en lecture'}</small><div class=acts><button class=f data-a=mustest>▶ Tester l’ambiance</button></div><small class=dim>Sans fichier, ibis joue une ambiance douce générée. La musique se coupe pendant une partie ou quand une autre musique joue.</small></div>
   <div class="glass sec"><h3>Lecteur multimédia</h3><label class=line>Afficher le lecteur dans la barre du haut<input type=checkbox class=f data-k=cfg.media ${c.media!==false?'checked':''}></label><label class=line>Source<select class=f data-k=cfg.msrc>${opt(MSRC_L.map(x=>[x[0],x[1]]),c.msrc||'all')}</select></label><small class=dim>Lit ce qui joue dans Windows (Spotify, YouTube Music dans le navigateur…). Lance Spotify et une musique pour la voir apparaître.</small></div>
-=======
-  <div class="glass sec"><h3>Musique d’ambiance</h3><label class=line>Activer la musique<input type=checkbox class=f data-k=cfg.music ${c.music?'checked':''}></label><label class=line>Volume<input type=range min=0 max=100 data-k=cfg.mvol value="${c.mvol??35}"></label>${Object.entries(MNAME).map(([k,n])=>`<div class=line><b style="width:130px">${n}</b><small style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${mc(k)}</small><button class=f data-a=muspick data-v=${k}>Fichier…</button><button class=f data-a=musreset data-v=${k}>↺</button></div>`).join('')}<small class=dim>État : ${musicWhy()||'en lecture'}</small><div class=acts><button class=f data-a=mustest>▶ Tester l’ambiance</button></div><small class=dim>Sans fichier, ibis joue une ambiance douce générée. La musique se coupe pendant une partie ou quand une autre musique joue.</small></div>
-  <div class="glass sec"><h3>Lecteur multimédia</h3><label class=line>Afficher le lecteur dans la barre du haut<input type=checkbox class=f data-k=cfg.media ${c.media!==false?'checked':''}></label><label class=line>Source<select class=f data-k=cfg.msrc>${opt([['all','Toutes les applications'],['Spotify','Spotify uniquement']],c.msrc||'all')}</select></label><small class=dim>Lit ce qui joue dans Windows (Spotify, YouTube Music dans le navigateur…). Lance Spotify et une musique pour la voir apparaître.</small></div>
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   <div class="glass sec"><h3>Clavier à l’écran</h3><label class=line>Affichage<select class=f data-k=cfg.osk>${opt([['auto','Auto (quand tu joues à la manette)'],['always','Toujours'],['never','Jamais']],c.osk||'auto')}</select></label></div>`};
 // ---- Lecteur multimédia (SMTC Windows) + fiches de jeux enrichies ----
 let media=null,mAt=0,mArt={},lastPl=false;
 let noneN=0,mTimer=0;
-<<<<<<< HEAD
 // Sources multimédia : [clé, nom, filtres sur l'application Windows (séparés par des virgules), site à ouvrir]
 const BRW='chrome,msedge,firefox,brave,opera,vivaldi';
 const MSRC_L=[['all','Automatique','',''],['Spotify','Spotify','Spotify',''],['AppleMusic','Apple Music','AppleMusic,iTunes',''],['Amazon','Amazon Music','AmazonMusic',''],['Deezer','Deezer','Deezer',''],
   ['ytm','YouTube Music (site)',BRW,'https://music.youtube.com'],['sc','SoundCloud (site)',BRW,'https://soundcloud.com'],['spw','Spotify Web Player',BRW,'https://open.spotify.com'],['web','Navigateur (tous les sites)',BRW,'']];
 const MSRC=()=>(MSRC_L.find(x=>x[0]===db.cfg.msrc)||[])[2]||'';
-=======
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 function mediaPlayState(){const pl=media?.st==='Playing';if(pl!==lastPl){lastPl=pl;clearTimeout(mTimer);mTimer=setTimeout(music,pl?300:3000)}}
 api.onMedia(m=>{if(!m.none&&/ibis|electron/i.test(m.app||''))m={none:1};if(m.none){if(++noneN<4)return;media=null}else{noneN=0;if(m.art){mArt={};mArt[m.k]=m.art}media={...m,art:mArt[m.k]||''};mAt=performance.now()}mediaUpdate();mediaPlayState()});
 function mediaUpdate(){if(media&&performance.now()-mAt>6000){media=null;mediaPlayState()}const el=$('#mp');if(!el)return;if(!media||db.cfg.media===false){el.style.display='none';return}el.style.display='';
@@ -264,7 +214,6 @@ async function lockKey(k){if(!locked)return;if(Date.now()<lockUntil)return lockR
 addEventListener('keydown',e=>{if(!locked)return;e.stopImmediatePropagation();e.preventDefault();if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('⌫')},true);
 ['mousemove','keydown','pointerdown'].forEach(ev=>addEventListener(ev,()=>lastAct=Date.now(),true));
 setInterval(()=>{const m=+db.cfg.autolock||0;if(m&&db.cfg.pin&&!locked&&!now&&Date.now()-lastAct>m*6e4)lockShow()},15000);
-<<<<<<< HEAD
 const secu=()=>{const c=db.cfg;return`<div class="glass sec"><h3>Sécurité</h3>${c.pin?`<p>🔒 Code d’accès activé</p><div class=acts><button class=f data-a=pinset>Changer le code</button><button class=f data-a=pinoff>Désactiver</button><button class=f data-a=lock>Verrouiller maintenant</button></div><label class=line>Verrouillage automatique<select class=f data-k=cfg.autolock>${[['0','Jamais'],['5','Après 5 min'],['15','Après 15 min']].map(([k,n])=>`<option value=${k} ${String(c.autolock||0)===k?'selected':''}>${n}</option>`).join('')}</select></label><div class=line><b style="width:130px">🎵 Musique du code</b><small style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.mus?.code?E(c.mus.code.split(/[\\/]/).pop()):'Musique des menus'}</small><button class=f data-a=muspick data-v=code>Fichier…</button><button class=f data-a=musreset data-v=code>↺</button></div>`:'<p class=dim>Protège l’ouverture d’ibis avec un code à 4 chiffres.</p><button class=f data-a=pinset>Définir un code</button>'}<small class=dim>Un verrou simple contre les curieux, pas une protection forte.</small></div>`};
 // ---- Sauvegarde, restauration, mises à jour ----
 let ver='',UPD=null,AUS={packaged:false,state:'idle',ver:'',pct:0,err:'',checked:0};
@@ -437,12 +386,6 @@ const vcSec=()=>{const c=db.cfg,D=VCDEV,ck=(k,t)=>`<label class=line>${t}<input 
 const V={
 home(){const G=db.games;
   if(!G.length)return`<div class="glass empty"><h2>Bienvenue 👋</h2><p>Ajoute tes jeux pour remplir ta bibliothèque.</p><div class=acts><button class="f primary" data-a=scan>Scanner Steam</button><button class=f data-a=imp>Importer mes launchers</button><button class=f data-a=exe data-v=pc>+ Jeu (.exe)</button><button class=f data-a=exe data-v=recomp>+ Recomp</button><button class=f data-a=go data-v=settings>Réglages</button></div></div>`;
-=======
-const secu=()=>{const c=db.cfg;return`<div class="glass sec"><h3>Sécurité</h3>${c.pin?`<p>🔒 Code d’accès activé</p><div class=acts><button class=f data-a=pinset>Changer le code</button><button class=f data-a=pinoff>Désactiver</button><button class=f data-a=lock>Verrouiller maintenant</button></div><label class=line>Verrouillage automatique<select class=f data-k=cfg.autolock>${[['0','Jamais'],['5','Après 5 min'],['15','Après 15 min']].map(([k,n])=>`<option value=${k} ${String(c.autolock||0)===k?'selected':''}>${n}</option>`).join('')}</select></label>`:'<p class=dim>Protège l’ouverture d’ibis avec un code à 4 chiffres.</p><button class=f data-a=pinset>Définir un code</button>'}<small class=dim>Un verrou simple contre les curieux, pas une protection forte.</small></div>`};
-const V={
-home(){const G=db.games;
-  if(!G.length)return`<div class="glass empty"><h2>Bienvenue 👋</h2><p>Ajoute tes jeux pour remplir ta bibliothèque.</p><div class=acts><button class="f primary" data-a=scan>Scanner Steam</button><button class=f data-a=exe data-v=pc>+ Jeu (.exe)</button><button class=f data-a=exe data-v=recomp>+ Recomp</button><button class=f data-a=go data-v=settings>Réglages</button></div></div>`;
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   const last=[...G].filter(g=>g.last).sort((a,b)=>b.last-a.last)[0],rec=[...G].sort((a,b)=>(b.added||0)-(a.added||0)).slice(0,16),fav=G.filter(g=>g.fav),ps=[...new Set(G.map(plat))];
   return`<div class=hero><div class="glass shelf"><div class=sh><small>MA COLLECTION</small><b>${G.length}</b><span>jeux, toutes plateformes</span><button class=f data-a=filter data-v=Tous>Tout parcourir ›</button></div>${G.slice(0,8).map(gc).join('')}</div>
   <div class="glass stat"><small>TA DERNIÈRE AVENTURE</small>${last?`<h3>${E(last.name)}</h3><p class=dim>${plat(last)} · ${fmt(last.ms)}</p><button class="f primary" data-a=play data-v="${E(last.id)}">▶ Reprendre</button>`:'<p class=dim>Lance un jeu pour le voir ici.</p>'}<button class=f data-a=go data-v=stats>📊 Mes statistiques</button></div></div>
@@ -467,7 +410,6 @@ game(){const g=byId(S.id);if(!g)return'';const wf=Object.values(pres).filter(p=>
   <div class="info glass"><span class=tag>${plat(g)}</span><h1>${E(g.name)}</h1><div class=meta><span class="glass chip">⏱ ${fmt(g.ms)}</span><span class="glass chip">📅 ${g.last?new Date(g.last).toLocaleDateString('fr-FR'):'—'}</span></div>
   ${wf.length?`<p>👥 ${E(wf.join(', '))} y joue en ce moment</p>`:''}
   <div class=acts><button class="f primary big" data-a=play data-v="${E(g.id)}">▶ Jouer</button><button class=f data-a=fav data-v="${E(g.id)}">${g.fav?'★':'☆'} Favori</button><button class=f data-a=gcol data-v="${E(g.id)}">📁 Collections</button><button class=f data-a=invite data-v="${E(g.id)}">👥 Inviter un ami</button><button class=f data-a=art1 data-v="${E(g.id)}">🔍 Chercher une pochette</button><button class=f data-a=art data-v="${E(g.id)}">🖼 Choisir une image</button><button class=f data-a=del data-v="${E(g.id)}">🗑 Retirer</button></div>
-<<<<<<< HEAD
   ${g.type==='rom'?`<p class=dim>Émulateur : ${CONS[g.con][0]} ${db.emus[g.con]?.exe?'✔':'— à configurer dans Réglages'}</p>`:''}<p class=dim>${E(g.path||g.dir||(g.appid?'Steam #'+g.appid:plat(g)))}</p></div></div>${gx(g)}`},
 profile(){const P=db.profile,G=db.games;
   return`<div class=set><div class=pstk>${cardHTML()}</div><div class="glass sec"><div class=big2>${av(P,'xl')}</div><div class=acts><button class=f data-a=photo>📷 Changer la photo</button><button class=f data-a=photoanim>🎞 Photo animée…</button>${P.anim?'<button class=f data-a=rmanim>Retirer l’animation</button>':''}${P.photo||P.anim?'<button class=f data-a=rmphoto>Retirer</button>':''}</div><label>Pseudo<input class=f data-k=profile.name value="${E(P.name)}"></label><label>Emoji (si pas de photo)<input class=f data-k=profile.emoji value="${E(P.emoji)}" maxlength=4></label><label>Statut<input class=f data-k=profile.status value="${E(P.status)}"></label><p>🎮 ${G.length} jeux · ⏱ ${fmt(G.reduce((a,g)=>a+(g.ms||0),0))} · ★ ${G.filter(g=>g.fav).length} favoris</p></div>${cardSec()}</div>`},
@@ -484,36 +426,11 @@ function render(){$('#view').innerHTML=V[S.v]();topbar();
   if(S.v==='game'){bindBox();setBg(byId(S.id))}
   if(FP.open)fpRender();music()}
 function go(v){if(locked)return;if(v==='friends')return fpOpen();if(v===S.v)return render();S.stack.push({v:S.v,id:S.id});S.v=v;vt(()=>{render();($('#view .f,#view button,#view input')||{}).focus?.({preventScroll:true})})}
-=======
-  ${g.type==='rom'?`<p class=dim>Émulateur : ${CONS[g.con][0]} ${db.emus[g.con]?.exe?'✔':'— à configurer dans Réglages'}</p>`:''}<p class=dim>${E(g.path||'Steam #'+g.appid)}</p></div></div>${gx(g)}`},
-friends(){const c=S.chat,F=soc.friends,ms=(db.chats?.[c]||[]).map(m=>`<div class="m ${m.me?'me':''}">${E(m.x)}</div>`).join('');
-  if(soc.st!=='ok')return`<div class="glass empty"><h2>Amis</h2><p>${soc.st==='conn'?'Connexion au serveur…':'Connecte-toi pour retrouver tes amis et discuter.'}</p>${soc.err?`<p>⚠ ${E(soc.err)}</p>`:''}<button class="f primary" data-a=go data-v=settings>Réglages › Compte</button></div>`;
-  return`<div class=social><div class="glass flist"><div class=line><input id=nf placeholder="Ajouter un ami (pseudo)" style="flex:1;min-width:0"><button class=f data-a=addf>＋</button></div>
-  ${inv.map((x,i)=>`<div class="card fr2"><b>🎮 ${E(x.from)}</b><br><small>t’invite à jouer à ${E(x.game)}</small><div class=acts><button class="f primary" data-a=joininv data-v=${i}>Rejoindre</button><button class=f data-a=ignoreinv data-v=${i}>Ignorer</button></div></div>`).join('')}
-  ${soc.pending.map(n=>`<div class="card fr2"><b>👥 ${E(n)}</b><br><small>veut être ton ami</small><div class=acts><button class="f primary" data-a=faccept data-v="${E(n)}">Accepter</button><button class=f data-a=fdecline data-v="${E(n)}">Refuser</button></div></div>`).join('')}
-  ${F.map(n=>{const p=pres[n]||{};return`<div class="f card fr2" tabindex=0 data-a=chat data-v="${E(n)}"><span class="dot ${p.on?'on':''}"></span>${av(p)} <b>${E(n)}</b><br><small>${p.on?(p.playing?'🎮 '+E(p.playing):'En ligne')+(p.status?' · '+E(p.status):''):'Hors ligne'}</small></div>`}).join('')||'<p class=dim>Aucun ami pour l’instant : ajoute un pseudo.</p>'}</div>
-  <div class="glass chat">${c?`<div class=line><b>${E(c)}</b><button class=f data-a=rmf data-v="${E(c)}">Retirer</button></div><div class=msgs id=msgs>${ms}</div><div class=line><input id=mi style="flex:1" placeholder="Message…"><button class="f primary" data-a=send>Envoyer</button></div>`:'<p class=dim>Choisis un ami pour discuter.</p>'}</div></div>`},
-profile(){const P=db.profile,G=db.games;
-  return`<div class="glass sec set"><div class=big2>${av(P,'xl')}</div><div class=acts><button class=f data-a=photo>📷 Changer la photo</button>${P.photo?'<button class=f data-a=rmphoto>Retirer</button>':''}</div><label>Pseudo<input class=f data-k=profile.name value="${E(P.name)}"></label><label>Emoji (si pas de photo)<input class=f data-k=profile.emoji value="${E(P.emoji)}" maxlength=4></label><label>Statut<input class=f data-k=profile.status value="${E(P.status)}"></label><p>🎮 ${G.length} jeux · ⏱ ${fmt(G.reduce((a,g)=>a+(g.ms||0),0))} · ★ ${G.filter(g=>g.fav).length} favoris</p></div>`},
-settings(){const c=db.cfg,ck=(k,t)=>`<label class=line>${t}<input type=checkbox class=f data-k="cfg.${k}" ${c[k]?'checked':''}></label>`;
-  return`<div class=set><div class="glass sec"><h3>Apparence</h3><div class=acts>${THEMES.map(([id,n,col])=>`<button class="f chipb ${(c.theme||'nuit')===id?'sel':''}" data-a=theme data-v=${id}><span style="color:${col}">●</span> ${n}</button>`).join('')}</div><label class=line>Couleur d’accent<input type=color data-k=cfg.acc value="${c.acc||'#4fd1c5'}"></label><label class=line>Flou du verre<input type=range min=0 max=60 data-k=cfg.blur value="${c.blur??26}"></label>${ck('acrylic','Acrylic Windows 11 (redémarrage requis)')}${ck('noanim','Réduire les animations')}</div>
-  <div class="glass sec"><h3>Bibliothèque</h3><label class=line>Dossier Steam supplémentaire<input class=f data-k=cfg.steam value="${E(c.steam||'')}" placeholder="D:\\SteamLibrary"></label><div class=acts><button class=f data-a=scan>Scanner Steam</button><button class=f data-a=exe data-v=pc>+ Jeu (.exe)</button><button class=f data-a=exe data-v=recomp>+ Recomp (.exe)</button></div><label class=line>Clé API SteamGridDB<input type=password class=f data-k=cfg.sgdb value="${E(c.sgdb||'')}" placeholder="Colle ta clé ici"></label><div class=acts><button class=f data-a=artall>🔄 Récupérer les pochettes manquantes</button><button class=f data-a=artredo>♻ Refaire les pochettes auto</button><button class=f data-a=openurl data-v="https://www.steamgriddb.com/profile/preferences/api">Obtenir une clé (gratuit)</button></div><label class=line>Clé API RAWG (infos des jeux hors Steam)<input type=password class=f data-k=cfg.rawg value="${E(c.rawg||'')}" placeholder="Optionnel"></label><div class=acts><button class=f data-a=openurl data-v="https://rawg.io/apidocs">Obtenir une clé (gratuit)</button></div><small class=dim>Les images sont téléchargées une seule fois et gardées en local.</small></div>
-  <div class="glass sec"><h3>Émulateurs</h3>${Object.keys(CONS).map(k=>`<div class=line><b style="width:90px">${k}</b><small style="flex:1">${CONS[k][0]} ${db.emus[k]?.exe?'✔':''}</small><button class=f data-a=emu data-v="${k}">Exécutable</button><button class=f data-a=roms data-v="${k}">Scanner ROMs</button></div><input class=f data-k="emus.${k}.args" value="${E(db.emus[k]?.args??CONS[k][2])}">`).join('')}</div>
-  ${secu()}${deco()}${perf()}${sons()}<div class="glass sec"><h3>Compte et amis</h3><label class=line>Serveur<input class=f data-k=cfg.server value="${E(c.server||'')}" placeholder="ws://localhost:8787"></label>${soc.st==='ok'?`<p>✅ Connecté en tant que <b>${E(soc.name)}</b></p><button class=f data-a=logout>Se déconnecter</button>`:`<p class=dim>${soc.st==='conn'?'Connexion…':'Non connecté'}${soc.err?' · ⚠ '+E(soc.err):''}</p><label class=line>Pseudo<input id=sn class=f value="${E(c.user||db.profile.name||'')}"></label><label class=line>Mot de passe<input id=sp type=password class=f></label><div class=acts><button class="f primary" data-a=login>Se connecter</button><button class=f data-a=register>Créer le compte</button></div>`}<label class=line>Notifications (amis qui jouent, messages, invitations)<input type=checkbox class=f data-k=cfg.notif ${c.notif!==false?'checked':''}></label></div>
-  <div class="glass sec"><h3>Système</h3>${ck('step','Réduire le launcher pendant le jeu')}<button class=f data-a=full>Plein écran (F11)</button></div></div>`}};
-
-function topbar(){$('#top').innerHTML=`${S.stack.length?'<button data-a=back>←</button>':''}<button class=chip data-a=go data-v=profile>${av(db.profile)} ${E(db.profile.name)}</button>${now?`<span class="glass chip">▶ ${E(now.name)}</span>`:''}<div id=mp class="glass chip mp"></div><span class=sp></span><span id=clock class="glass chip">${clk()}</span><button data-a=go data-v=friends>👥 ${online()}${badge()?` <b class=bdg>${badge()}</b>`:''}</button>${db.cfg.pin?'<button data-a=lock>🔒</button>':''}<button data-a=home>⌂</button><button data-a=go data-v=settings>⚙</button><button data-a=full>⛶</button><button data-a=min>—</button><button data-a=quit>⏻</button>`;mediaUpdate()}
-function render(){$('#view').innerHTML=V[S.v]();topbar();
-  if(S.v==='game'){bindBox();setBg(byId(S.id))}
-  if(S.v==='friends'&&$('#msgs'))$('#msgs').scrollTop=1e9;music()}
-function go(v){if(locked)return;if(v===S.v)return render();S.stack.push({v:S.v,id:S.id});S.v=v;vt(()=>{render();($('#view .f,#view button,#view input')||{}).focus?.({preventScroll:true})})}
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 function back(){if(locked)return;if(oskT)return oskClose();const p=S.stack.pop();if(!p)return;snd('back');S.v=p.v;S.id=p.id;vt(render)}
 function setBg(g){if((db.cfg.bgmode||'jeu')!=='jeu')return;const u=g?.bg||g?.cover;if(u&&u!==bgUrl){bgUrl=u;$('#bg').style.backgroundImage=`url("${u}")`}}
 function bindBox(){const b=$('#box'),n=$('#boxin');let x=0,d=0,dr=0;b.onpointerdown=e=>{dr=1;n.style.animation='none';x=e.clientX-d;b.setPointerCapture(e.pointerId)};b.onpointermove=e=>{if(dr){d=e.clientX-x;n.style.transform=`rotateY(${d*.6}deg)`}};b.onpointerup=()=>dr=0}
 
 async function scanSteam(){const r=await api.steam(db.cfg.steam||'');let n=0;for(const x of r)if(!byId(x.id)){db.games.push({...x,added:Date.now()});n++}save();toast(`${r.length} jeux Steam trouvés, ${n} ajoutés`);render()}
-<<<<<<< HEAD
 
 // ---------- Import des autres launchers (Epic, GOG, Xbox / Game Pass, EA, Ubisoft, Battle.net) ----------
 let IMP={last:null,err:null,busy:0,fresh:[],sel:new Set()};
@@ -534,15 +451,12 @@ function impSheet(){M={imp:1};const n=IMP.fresh.length;
   const grp=LAU.map(t=>{const L=IMP.fresh.filter(g=>g.type===t);return L.length?`<div class=imph style="--c:${PL[t][1]}"><span>${PL[t][0]}</span><small>${L.length}</small><button class=f data-a=igrp data-v=${t}>Tout / rien</button></div>${L.map(g=>`<button class="f mrow ${IMP.sel.has(g.id)?'sel':''}" data-a=itog data-v="${E(g.id)}"><i>${IMP.sel.has(g.id)?'✔':'＋'}</i> ${E(g.name)}</button>`).join('')}`:''}).join('');
   modal(`<h3>${n} jeu${n>1?'x':''} trouvé${s2(n)}</h3><p class=dim>Décoche ce que tu ne veux pas dans ta bibliothèque.</p><div class=ml>${grp}</div><div class=acts><button class="f primary" id=iadd data-a=iadd>Ajouter (${IMP.sel.size})</button><button class=f data-a=mclose>Annuler</button></div>`)}
 const impSync=()=>{document.querySelectorAll('#modal [data-a=itog]').forEach(b=>{const on=IMP.sel.has(b.dataset.v);b.classList.toggle('sel',on);b.querySelector('i').textContent=on?'✔':'＋'});const a=$('#iadd');if(a){a.textContent=`Ajouter (${IMP.sel.size})`;a.disabled=!IMP.sel.size}};
-=======
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 async function play(id){const g=byId(id),o={...g};
   if(g.type==='rom'){const m=db.emus[g.con];if(!m?.exe)return toast('Configure d’abord '+CONS[g.con][0]+' dans Réglages');o.emu={exe:m.exe,args:m.args||CONS[g.con][2]}}
   let gm=null;
   if(db.cfg.gm){gm=gmOpt();const run=await api.gmRunning(gm.kill);
     if(!run.length)gm.kill=[];else if(db.cfg.ask!==false){const c=await ask(run);if(!c)return;if(c==='skip')gm.kill=[]}}
   g.last=Date.now();now=g;save();send({t:'play',playing:g.name});topbar();music();
-<<<<<<< HEAD
   const opt=db.cfg.opt!==false?optOpt():null;if(opt?.ui)gaming(true);
   const r=await api.launch(o,!!db.cfg.step,gm,opt);if(r?.error){now=null;gaming(false);send({t:'play',playing:null});topbar();music();return toast(r.error)}if(opt)toast('⚡ Optimisation active : '+[opt.prio&&'priorité élevée',opt.gpu&&'GPU performant',opt.gm&&'Mode jeu Windows',opt.ui&&'ibis en veille'].filter(Boolean).join(', '));if(r?.n)toast(`Mode jeu : ${r.n} application(s) fermée(s), ${(r.freed/2**30).toFixed(1)} Go libérés`)}
 api.onEnd(({id,ms})=>{const g=byId(id);if(g&&ms>0){g.ms=(g.ms||0)+ms;(g.sess??=[]).push([Date.now()-ms,ms]);if(g.sess.length>300)g.sess.shift()}now=null;gaming(false);save();send({t:'play',playing:null});render()});
@@ -635,29 +549,11 @@ function connect(mode,name,pw,invite){const old=ws;ws=null;old?.close();pres={};
   let w;try{w=ws=new WebSocket(db.cfg.server)}catch{soc.err='Adresse du serveur invalide';return redraw(true)}
   soc.st='conn';
   w.onopen=()=>send(mode?{t:'auth',mode,name,pw,invite}:{t:'auth',mode:'token',name:db.cfg.user,token:db.cfg.token});
-=======
-  const r=await api.launch(o,!!db.cfg.step,gm);if(r?.n)toast(`Mode jeu : ${r.n} application(s) fermée(s), ${(r.freed/2**30).toFixed(1)} Go libérés`)}
-api.onEnd(({id,ms})=>{const g=byId(id);if(g){g.ms=(g.ms||0)+ms;(g.sess??=[]).push([Date.now()-ms,ms]);if(g.sess.length>300)g.sess.shift()}now=null;save();send({t:'play',playing:null});render()});
-
-// Social : comptes, amis, présence, chat, invitations (serveur ibis)
-let soc={st:'off',name:'',friends:[],pending:[],err:''},inv=[];
-const send=o=>ws?.readyState===1&&ws.send(JSON.stringify(o));
-const badge=()=>inv.length+soc.pending.length;
-function notify(t,b){if(db.cfg.notif===false)return;snd('notif');toast(t+' '+b);if(document.hidden||now)api.notify(t,b)}
-function redraw(full){const ty=document.activeElement?.tagName==='INPUT'&&document.activeElement.value;if(S.v==='friends'&&!ty)render();else if(full&&S.v==='settings'&&!ty)render();else topbar()}
-function sendProfile(){send({t:'profile',emoji:db.profile.emoji,photo:db.profile.thumb||'',status:db.profile.status})}
-function connect(mode,name,pw){const old=ws;ws=null;old?.close();pres={};soc={st:'off',name:'',friends:[],pending:[],err:''};
-  if(!db.cfg.server||(!mode&&!(db.cfg.user&&db.cfg.token)))return redraw(true);
-  let w;try{w=ws=new WebSocket(db.cfg.server)}catch{soc.err='Adresse du serveur invalide';return redraw(true)}
-  soc.st='conn';
-  w.onopen=()=>send(mode?{t:'auth',mode,name,pw}:{t:'auth',mode:'token',name:db.cfg.user,token:db.cfg.token});
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}onSoc(m)};
   w.onerror=()=>{if(ws===w)soc.err='Serveur injoignable'};
   w.onclose=()=>{if(ws!==w)return;if(soc.st==='ok')soc.st='conn';if(db.cfg.token)setTimeout(()=>{if(ws===w)connect()},5000);else soc.st='off';redraw(true)};
   redraw(true)}
 function onSoc(m){
-<<<<<<< HEAD
   if(m.t==='authok'){if(VC.room||VC.ac){vcCleanup();toast('🎙 Connexion au serveur perdue : tu as quitté le salon')}soc={st:'ok',name:m.name,friends:m.friends,pending:m.pending,err:'',ice:m.ice||[]};db.cfg.user=m.name;db.cfg.token=m.token;db.profile.fn=m.friends.length;save();sendProfile();if(now)send({t:'play',playing:now.name});if(m.pending.length)notify('👥',m.pending.length+' demande(s) d’ami en attente',{k:'req'});redraw(true)}
   else if(m.t==='autherr'){soc.err=m.msg;soc.st='off';delete db.cfg.token;save();toast('⚠ '+m.msg);const w=ws;ws=null;w?.close();redraw(true)}
   else if(m.t==='friends'){db.profile.fn=m.friends.length;soc={...soc,friends:m.friends,pending:m.pending};for(const n of Object.keys(pres))if(!m.friends.includes(n))delete pres[n];redraw(true)}
@@ -684,39 +580,15 @@ document.addEventListener('click',async e=>{if(NC.open&&!e.target.closest('#np,[
     itog:el=>{IMP.sel.has(v)?IMP.sel.delete(v):IMP.sel.add(v);impSync()},
     igrp:()=>{const L=IMP.fresh.filter(g=>g.type===v),all=L.every(g=>IMP.sel.has(g.id));L.forEach(g=>all?IMP.sel.delete(g.id):IMP.sel.add(g.id));impSync()},
     iadd:()=>{const L=IMP.fresh.filter(g=>IMP.sel.has(g.id));modal();M=null;if(!L.length)return render();impAdd(L);toast(`${L.length} jeu${L.length>1?'x':''} ajouté${s2(L.length)}`+(db.cfg.sgdb?' · recherche des pochettes…':''))},
-=======
-  if(m.t==='authok'){soc={st:'ok',name:m.name,friends:m.friends,pending:m.pending,err:''};db.cfg.user=m.name;db.cfg.token=m.token;save();sendProfile();if(now)send({t:'play',playing:now.name});if(m.pending.length)notify('👥',m.pending.length+' demande(s) d’ami en attente');redraw(true)}
-  else if(m.t==='autherr'){soc.err=m.msg;soc.st='off';delete db.cfg.token;save();toast('⚠ '+m.msg);const w=ws;ws=null;w?.close();redraw(true)}
-  else if(m.t==='friends'){soc={...soc,friends:m.friends,pending:m.pending};for(const n of Object.keys(pres))if(!m.friends.includes(n))delete pres[n];redraw(true)}
-  else if(m.t==='pres'){const p=pres[m.name];pres[m.name]=m;if(p&&m.playing&&p.playing!==m.playing)notify('🎮',`${m.name} joue à ${m.playing}`);redraw()}
-  else if(m.t==='chat'){((db.chats??={})[m.from]??=[]).push({x:m.x,ts:m.ts});db.chats[m.from]=db.chats[m.from].slice(-100);save();if(S.v!=='friends'||S.chat!==m.from)notify('💬 '+m.from,m.x);redraw()}
-  else if(m.t==='freq'){soc.pending=m.pending;notify('👥',m.from+' veut devenir ton ami');redraw(true)}
-  else if(m.t==='invite'){inv.push({from:m.from,game:m.game,gid:m.gid});notify('🎮',`${m.from} t’invite à jouer à ${m.game}`);redraw()}
-  else if(m.t==='info'||m.t==='err')toast(m.msg)}
-function sendMsg(){const i=$('#mi'),x=i?.value.trim();if(!x||!S.chat||soc.st!=='ok')return;send({t:'chat',to:S.chat,x});((db.chats??={})[S.chat]??=[]).push({me:1,x,ts:Date.now()});db.chats[S.chat]=db.chats[S.chat].slice(-100);save();render();$('#mi')?.focus()}
-function addFriend(){const i=$('#nf'),n=i?.value.trim();if(n&&soc.st==='ok'){send({t:'freq',to:n});i.value=''}}
-
-// Actions
-document.addEventListener('click',async e=>{if(e.target.id==='modal'){modal();M=null;return}const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,v=el.dataset.v;if(a!=='back')snd(a==='play'?'play':'ok');
-  const A={go:()=>go(v),home:()=>{S.stack=[];S.v='home';vt(render)},back,game:()=>{S.id=v;go('game');autoMeta(v)},filter:()=>{S.f=v;S.q='';go('library')},filter2:()=>{S.f=v;render()},play:()=>play(v),
-    fav:()=>{const g=byId(v);g.fav=!g.fav;save();render()},
-    art:async()=>{const p=await api.pick('file',[{name:'Image',extensions:['png','jpg','jpeg','webp']}]);if(p){byId(v).cover=toUrl(p);save();render()}},
-    del:()=>{db.games=db.games.filter(g=>g.id!==v);db.cols.forEach(c=>c.games=c.games.filter(i=>i!==v));save();back()},scan:scanSteam,
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
     exe:async()=>{const p=await api.pick('file',[{name:'Exécutable',extensions:['exe','bat','lnk']}]);if(!p)return;db.games.push({id:v+':'+Date.now(),type:v,name:p.split(/[\\/]/).pop().replace(/\.\w+$/,''),path:p,added:Date.now()});save();toast('Jeu ajouté');render();if(db.cfg.sgdb)fetchArt()},
     emu:async()=>{const p=await api.pick('file',[{name:'Émulateur',extensions:['exe','bat']}]);if(!p)return;for(const k in CONS)if(CONS[k][0]===CONS[v][0])db.emus[k]={args:CONS[k][2],...db.emus[k],exe:p};save();render()},
     roms:async()=>{const d=await api.pick('dir');if(!d)return;const fs=await api.roms(d,CONS[v][1].split(','));let n=0;
       for(const p of fs)if(!byId('rom:'+p)){db.games.push({id:'rom:'+p,type:'rom',con:v,path:p,name:p.split(/[\\/]/).pop().replace(/\.\w+$/,'').replace(/\s*[\(\[].*?[\)\]]/g,''),added:Date.now()});n++}
       save();toast(`${n} jeux ${v} ajoutés`);if(db.cfg.sgdb&&n)fetchArt()},
-<<<<<<< HEAD
     addf:addFriend,chat:()=>{FP.open=true;S.chat=v;unr[v]=0;fpRender();$('#fp').classList.add('on');topbar();$('#mi')?.focus()},chatback:()=>{S.chat=null;fpRender()},fptab:()=>{FP.tab=v;S.chat=null;fpRender()},fp:fpToggle,fpclose:fpClose,fpset:()=>{fpClose();go('settings')},
     nc:()=>NC.open?ncClose():ncOpen(),ncclear:()=>{NC.items=[];NC.unseen=0;ncRender();topbar()},ncgo:()=>ncAct(NC.items.find(n=>n.id==v)),nbgo:el=>{nbHide(el);ncAct(NC.items.find(n=>n.id==v))},nbx:el=>nbHide(el.closest('.nb')),
     rmask:()=>modal(`<h3>Retirer ${E(v)} ?</h3><p class=dim>Vous ne serez plus amis sur ibis.</p><div class=acts><button class="f primary" data-a=rmf data-v="${E(v)}">Retirer</button><button class=f data-a=mclose>Annuler</button></div>`),
     rmf:()=>{send({t:'fremove',name:v});S.chat=null;modal();M=null;fpRender()},
-=======
-    addf:addFriend,chat:()=>{S.chat=v;render();$('#mi')?.focus()},
-    rmf:()=>{send({t:'fremove',name:v});S.chat=null},
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
     col:()=>{S.col=v;go('col')},newcol:()=>colForm(),editcol:()=>colForm(v),
     delcol:()=>{db.cols=db.cols.filter(x=>x.id!==v);save();back()},
     addg:()=>gameModal(v),gcol:()=>gcolModal(v),mclose:()=>{modal();M=null;render()},csave,
@@ -737,27 +609,18 @@ document.addEventListener('click',async e=>{if(e.target.id==='modal'){modal();M=
     addshot:async()=>{const p=await api.pick('file',[{name:'Image',extensions:['png','jpg','jpeg','webp','bmp','gif']}]);if(p){(byId(v).shots??=[]).push(toUrl(await api.copy(p,'shots')));save();render()}},
     addlog:()=>addLog(v),
     dellog:el=>{const g=byId(v);g.log=(g.log||[]).filter(l=>String(l.d)!==el.dataset.w);save();render()},
-<<<<<<< HEAD
     login:()=>connect('login',$('#sn').value.trim(),$('#sp').value),register:()=>connect('register',$('#sn').value.trim(),$('#sp').value,$('#si')?.value.trim()),
-=======
-    login:()=>connect('login',$('#sn').value.trim(),$('#sp').value),register:()=>connect('register',$('#sn').value.trim(),$('#sp').value),
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
     logout:()=>{delete db.cfg.token;save();const w=ws;ws=null;w?.close();soc={st:'off',name:'',friends:[],pending:[],err:''};pres={};render()},
     faccept:()=>send({t:'faccept',name:v}),fdecline:()=>send({t:'fdecline',name:v}),
     invite:()=>{if(soc.st!=='ok')return toast('Connecte-toi d’abord (Réglages › Compte et amis)');const on=soc.friends.filter(n=>pres[n]?.on);
       modal(`<h3>Inviter à jouer</h3>${on.length?`<div class=ml>${on.map(n=>`<button class="f mrow" data-a=sendinv data-v="${E(n)}" data-w="${E(v)}">${av(pres[n])} ${E(n)}</button>`).join('')}</div>`:'<p class=dim>Aucun ami en ligne pour l’instant.</p>'}<button class=f data-a=mclose>Fermer</button>`)},
     sendinv:el=>{const g=byId(el.dataset.w);send({t:'invite',to:v,game:g.name,gid:g.id});toast('Invitation envoyée à '+v);modal();M=null},
     joininv:()=>{const x=inv[v];if(!x)return;inv.splice(v,1);const g=byId(x.gid)||db.games.find(y=>y.name.toLowerCase()===x.game.toLowerCase());if(g)play(g.id);else toast('Tu n’as pas « '+x.game+' » dans ta bibliothèque');redraw(true)},
-<<<<<<< HEAD
     ignoreinv:()=>{const x=inv[v];if(x?.rp)rpSend(x.from,'decline');inv.splice(v,1);render()},
-=======
-    ignoreinv:()=>{inv.splice(v,1);render()},
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
     pk:()=>lockKey(v),lock:()=>lockShow(),
     pinset:()=>modal(`<h3>Code d’accès</h3><label>Nouveau code (4 chiffres)<input id=pn class=f type=password inputmode=numeric maxlength=4></label><label>Confirmer<input id=pn2 class=f type=password inputmode=numeric maxlength=4></label><div class=acts><button class="f primary" data-a=pinsave>Enregistrer</button><button class=f data-a=mclose>Annuler</button></div>`),
     pinsave:async()=>{const a=$('#pn').value,b=$('#pn2').value;if(!/^\d{4}$/.test(a))return toast('Le code doit faire exactement 4 chiffres');if(a!==b)return toast('Les deux codes sont différents');await pinSet(a);modal();M=null;toast('Code enregistré');render()},
     pinoff:()=>{delete db.cfg.pin;save();render()},
-<<<<<<< HEAD
     diag:async()=>{await api.diag();toast('Diagnostic copié : colle-le dans la conversation')},
     vcopen:()=>modal(`<h3>🎙 Salons vocaux</h3>${VC.room?`<p>Tu es dans <b>${E(VC.room.name)}</b></p><button class=f data-a=vcleave>📞 Quitter le salon</button>`:''}<div class=ml>${VC.rooms.map(r=>`<div class="card fr2"><b>${E(r.name)}</b> <small>par ${E(r.owner)} · ${r.members.length}/8</small><br><small>${r.members.map(m=>E(m.name)).join(', ')}</small>${VC.room?.id===r.id?'':`<div class=acts><button class="f primary" data-a=vcjoin data-v="${E(r.id)}">Rejoindre</button></div>`}</div>`).join('')||'<p class=dim>Aucun salon ouvert par tes amis pour l’instant.</p>'}</div>${VC.room?'':`<label class=line><input id=vcn class=f placeholder="Nom du nouveau salon" style="flex:1" maxlength=32><button class="f primary" data-a=vccreate>＋ Créer</button></label>`}<button class=f data-a=mclose>Fermer</button>`),
     vccreate:()=>{const n=$('#vcn').value.trim();modal();M=null;vcStart({op:'create',name:n})},
@@ -788,12 +651,6 @@ document.addEventListener('click',async e=>{if(e.target.id==='modal'){modal();M=
     theme:()=>{db.cfg.theme=v;delete db.cfg.acc;save();look();render()},
     wallimg:async()=>{const p=await api.pick('file',[{name:'Image',extensions:['png','jpg','jpeg','webp','gif']}]);if(!p)return;db.cfg.bgimg=toUrl(await api.copy(p,'walls'));db.cfg.bgmode='image';save();applyBg();render()},
     wallvid:async()=>{const p=await api.pick('file',[{name:'Vidéo',extensions:['mp4','webm']}]);if(!p)return;db.cfg.bgvid=toUrl(await api.copy(p,'walls'));db.cfg.bgmode='video';save();$('#bgv').addEventListener('loadedmetadata',e=>{const w=e.target.videoWidth;if(w>2560)toast(`Vidéo en ${w}×${e.target.videoHeight} : très lourde pour un fond d’écran. Une version 1080p sera plus fluide et reboucle plus sûrement.`)},{once:true});applyBg();render()},
-=======
-    mustest:()=>{startGen('menu',Math.max(.3,(db.cfg.mvol??35)/100));toast('Test de l’ambiance (5 s)…');clearTimeout(mtm);mtm=setTimeout(musicNow,5000)},
-    theme:()=>{db.cfg.theme=v;delete db.cfg.acc;save();look();render()},
-    wallimg:async()=>{const p=await api.pick('file',[{name:'Image',extensions:['png','jpg','jpeg','webp','gif']}]);if(!p)return;db.cfg.bgimg=toUrl(await api.copy(p,'walls'));db.cfg.bgmode='image';save();applyBg();render()},
-    wallvid:async()=>{const p=await api.pick('file',[{name:'Vidéo',extensions:['mp4','webm']}]);if(!p)return;db.cfg.bgvid=toUrl(await api.copy(p,'walls'));db.cfg.bgmode='video';save();applyBg();render()},
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
     muspick:async()=>{const p=await api.pick('file',[{name:'Audio',extensions:['mp3','ogg','wav','flac','m4a']}]);if(!p)return;(db.cfg.mus??={})[v]=await api.copy(p,'music');save();music();render()},
     musreset:()=>{delete db.cfg.mus?.[v];save();music();render()},
     osk:()=>oskKey(v),
@@ -805,7 +662,6 @@ document.addEventListener('click',async e=>{if(e.target.id==='modal'){modal();M=
     asclear:()=>{const g=byId(M.pg);g.cover=g.bg='';g.artTried=g.picked=1;save();modal();M=null;render()},
     aspaste:async()=>{const f=await api.clip();if(!f)return toast('Aucune image dans le presse-papiers');const g=byId(M.pg);g.cover=toUrl(f);g.bg='';g.picked=1;save();modal();M=null;render();toast('Image collée')},
     artredo:()=>{let n=0;db.games.forEach(g=>{if(g.type!=='steam'&&!g.picked&&/\/art\/[0-9a-f]{32}\./.test(g.cover||'')){g.cover=g.bg='';g.artTried=0;n++}});save();toast(n+' pochettes remises à zéro');fetchArt()},artall:()=>fetchArt(),openurl:()=>api.open(v),
-<<<<<<< HEAD
     photoanim:async()=>{const p=await api.pick('file',[{name:'GIF, image animée ou vidéo',extensions:['gif','webp','apng','png','jpg','jpeg','mp4','webm']}]);if(!p)return;const P=db.profile;P.anim=toUrl(await api.copy(p,'avatars'));
       if(!/\.(mp4|webm)$/i.test(p)){try{const d=await api.fileData(p);if(d){const r=await staticFrame(d);P.photo=r.big;P.thumb=r.thumb}else toast('Photo animée enregistrée (tes amis verront ton ancienne photo fixe)')}catch{toast('Photo animée enregistrée (tes amis verront ton ancienne photo fixe)')}}
       else toast('Vidéo enregistrée : tes amis verront ta photo fixe ou ton emoji');save();render();sendProfile()},
@@ -822,43 +678,23 @@ document.addEventListener('click',async e=>{if(e.target.id==='modal'){modal();M=
 document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const p=k.split('.'),l=p.pop();let o=db;for(const x of p)o=o[x]??={};
   o[l]=e.target.type==='checkbox'?e.target.checked:e.target.value;save();look();if(k==='cfg.pack'||k==='cfg.vol')snd('ok');if(k==='cfg.bgmode')applyBg();if(k==='cfg.vcGain'&&VC.ing)VC.ing.gain.value=db.cfg.vcGain/100;if(k==='cfg.vcOut'&&VC.ac?.setSinkId)VC.ac.setSinkId(db.cfg.vcOut==='default'?'':db.cfg.vcOut).catch(()=>{});if(k==='profile.card.url')resolveCardUrl();if(k==='cfg.padmode'){PADST=null;if(db.cfg.padmode==='vigem')api.padStatus().then(s=>{PADST=s;render()})}if(k==='cfg.media'||k==='cfg.msrc'){media=null;db.cfg.media===false?api.media('stop'):api.media('start',MSRC());mediaUpdate()}if(k==='cfg.music'||k==='cfg.mvol')music();if(k==='cfg.console'){api.fs(!!db.cfg.console);applyConsole()}if(k==='cfg.autostart')api.autostart(!!db.cfg.autostart);if(k==='cfg.server')connect();if(k.startsWith('profile')){topbar();sendProfile();if(k.startsWith('profile.card'))render()}});
 document.addEventListener('input',e=>{if(e.target.dataset.k==='profile.card.dim')document.querySelectorAll('.pcard').forEach(x=>x.style.setProperty('--dim',e.target.value/100));if(e.target.id==='fq'){FP.q=e.target.value;const l=$('#fl');if(l)l.innerHTML=fpList()}if(e.target.id==='q'){S.q=e.target.value;$('#grid').innerHTML=list()}if(e.target.id==='mq')$('#ml').innerHTML=gl(M.cid,e.target.value);
-=======
-    photo:async()=>{const p=await api.pick('file',[{name:'Image',extensions:['png','jpg','jpeg','bmp','gif']}]);if(!p)return;const r=await api.avatar(p);if(!r)return toast('Image illisible');db.profile.photo=r.big;db.profile.thumb=r.thumb;save();render();connect()},
-    rmphoto:()=>{db.profile.photo=db.profile.thumb='';save();render();connect()},
-    sndtest:()=>snd(v),sndreset:()=>{delete db.cfg.snd?.[v];save();render()},
-    sndpick:async()=>{const q=await api.pick('file',[{name:'Audio',extensions:['wav','mp3','ogg','flac','m4a']}]);if(!q)return;(db.cfg.snd??={})[v]=await api.copy(q,'sounds');save();snd(v);render()},
-    send:sendMsg,full:()=>api.win('full'),min:()=>api.win('min'),quit:()=>api.win('quit')};
-  await A[a]?.(el)});
-document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const p=k.split('.'),l=p.pop();let o=db;for(const x of p)o=o[x]??={};
-  o[l]=e.target.type==='checkbox'?e.target.checked:e.target.value;save();look();if(k==='cfg.pack'||k==='cfg.vol')snd('ok');if(k==='cfg.bgmode')applyBg();if(k==='cfg.media'||k==='cfg.msrc'){media=null;db.cfg.media===false?api.media('stop'):api.media('start',db.cfg.msrc==='Spotify'?'Spotify':'');mediaUpdate()}if(k==='cfg.music'||k==='cfg.mvol')music();if(k==='cfg.console'){api.fs(!!db.cfg.console);applyConsole()}if(k==='cfg.autostart')api.autostart(!!db.cfg.autostart);if(k==='cfg.server')connect();if(k.startsWith('profile')){topbar();sendProfile()}});
-document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#grid').innerHTML=list()}if(e.target.id==='mq')$('#ml').innerHTML=gl(M.cid,e.target.value);
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   if(e.target.dataset.k==='cfg.blur'){db.cfg.blur=e.target.value;look()}
   if(['cfg.bgblur','cfg.bgdim'].includes(e.target.dataset.k)){db.cfg[e.target.dataset.k.slice(4)]=e.target.value;look()}});
 document.addEventListener('focusin',e=>{const el=e.target.closest?.('[data-a=game]');if(el)setBg(byId(el.dataset.v))});
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
 
 // Navigation clavier / manette (déplacement spatial)
-<<<<<<< HEAD
 function move(dx,dy){const els=[...document.querySelectorAll(locked?'#lock button':oskT?'#osk button':$('#modal.on')?'#modal .f,#modal button,#modal input':NC.open?'#np .f,#np button,#top button':FP.open?'#fp .f,#fp button,#fp input,#top button':'#view .f,#view button,#view input,#top button')].filter(e=>e.offsetParent),c=els.includes(document.activeElement)?document.activeElement:null;
-=======
-function move(dx,dy){const els=[...document.querySelectorAll(locked?'#lock button':oskT?'#osk button':$('#modal.on')?'#modal .f,#modal button,#modal input':'#view .f,#view button,#view input,#top button')].filter(e=>e.offsetParent),c=els.includes(document.activeElement)?document.activeElement:null;
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   if(!c)return els[0]?.focus();const r=c.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best,bs=1e9;
   for(const e of els){if(e===c)continue;const q=e.getBoundingClientRect(),x=q.x+q.width/2-cx,y=q.y+q.height/2-cy,al=x*dx+y*dy;if(al<4)continue;const s=al+(Math.abs(x*dy)+Math.abs(y*dx))*2;if(s<bs){bs=s;best=e}}
   if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});snd('move')}}
 addEventListener('keydown',e=>{const t=e.target,inp=/INPUT|SELECT|TEXTAREA/.test(t.tagName),D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
   if(e.key==='Enter'&&t.id==='mi')return sendMsg();if(e.key==='Enter'&&t.id==='cn')return csave();if(e.key==='Enter'&&t.id==='as')return artSearch();if(e.key==='Enter'&&t.id==='jn')return addLog(S.id);if(e.key==='Enter'&&t.id==='sp')return connect('login',$('#sn').value.trim(),t.value);if(e.key==='Enter'&&t.id==='nf')return addFriend();
-<<<<<<< HEAD
   if(e.key==='Escape'){if(oskT){oskClose();return}if($('#modal').classList.contains('on')){modal();M=null;return}if(NC.open){ncClose();return}if(FP.open){fpClose();return}t.blur?.();back()}else if(e.key==='F11'){e.preventDefault();api.win('full')}
-=======
-  if(e.key==='Escape'){if(oskT){oskClose();return}if($('#modal').classList.contains('on')){modal();M=null;return}t.blur?.();back()}else if(e.key==='F11'){e.preventDefault();api.win('full')}
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   else if(inp)return;
   else if(D){e.preventDefault();move(...D)}
   else if(e.key==='Enter'&&t.classList.contains('f')&&t.tagName!=='BUTTON')t.click();
   else if(e.key==='/'){e.preventDefault();go('library');setTimeout(()=>$('#q')?.focus(),60)}});
-<<<<<<< HEAD
 const gp={};setInterval(()=>{const p=navigator.getGamepads?.()[0];if(!p||rpCap())return;if(!hintsGp){hintsGp=1;$('#hints').textContent='✛ Naviguer · Ⓐ Ouvrir · Ⓑ Retour · Ⓨ Amis · LB/RB Sections · Menu Réglages · Ctrl+Alt+I : revenir à ibis'}const a=p.axes,st={14:a[0]<-.6,15:a[0]>.6,12:a[1]<-.6,13:a[1]>.6},b=i=>p.buttons[i]?.pressed||st[i];
   const M={12:()=>move(0,-1),13:()=>move(0,1),14:()=>move(-1,0),15:()=>move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):fpToggle(),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings')};
   for(const k in M){if(b(k)&&!gp[k]){usingGp=1;lastAct=Date.now();M[k]()}gp[k]=b(k)}},100);
@@ -874,10 +710,3 @@ setTimeout(()=>splashEnd(1),7000);
 
 addEventListener('error',e=>api.log('JS '+e.message+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno));
 addEventListener('unhandledrejection',e=>api.log('PROMISE '+(e.reason&&e.reason.stack||e.reason)));
-=======
-const gp={};setInterval(()=>{const p=navigator.getGamepads?.()[0];if(!p)return;if(!hintsGp){hintsGp=1;$('#hints').textContent='✛ Naviguer · Ⓐ Ouvrir · Ⓑ Retour · Ⓨ Amis · LB/RB Sections · Menu Réglages · Ctrl+Alt+I : revenir à ibis'}const a=p.axes,st={14:a[0]<-.6,15:a[0]>.6,12:a[1]<-.6,13:a[1]>.6},b=i=>p.buttons[i]?.pressed||st[i];
-  const M={12:()=>move(0,-1),13:()=>move(0,1),14:()=>move(-1,0),15:()=>move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):go('friends'),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings')};
-  for(const k in M){if(b(k)&&!gp[k]){usingGp=1;lastAct=Date.now();M[k]()}gp[k]=b(k)}},100);
-
-(async()=>{db=await api.load();db.cols??=[];look();applyBg();if(db.cfg.pin)lockShow();if(db.cfg.media!==false)api.media('start',db.cfg.msrc==='Spotify'?'Spotify':'');if(db.cfg.console){api.fs(true);applyConsole()}render();connect();setInterval(()=>{const c=$('#clock');if(c)c.textContent=clk()},15000)})();
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843

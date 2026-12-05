@@ -11,20 +11,12 @@ $null=[Windows.Storage.Streams.DataReader,Windows.Storage.Streams,ContentType=Wi
 $mgr=Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
 $cf=Join-Path $env:TEMP 'ibis-media.cmd'
 $last='';$have=$false;$tries=0
-<<<<<<< HEAD
 $pats=@();if($Only){$pats=@($Only -split ','|ForEach-Object{$_.Trim()}|Where-Object{$_})}
 function Pick{
   $all=@($mgr.GetSessions()|Where-Object{$_.SourceAppUserModelId -notlike '*ibis*' -and $_.SourceAppUserModelId -notlike '*electron*'})
   if($pats.Count){$all=@($all|Where-Object{$id=$_.SourceAppUserModelId;$ok=$false;foreach($p in $pats){if($id -like "*$p*"){$ok=$true}};$ok})}
   foreach($x in $all){if("$($x.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing'){return $x}}
   if($pats.Count){return ($all|Select-Object -First 1)}
-=======
-function Pick{
-  $all=@($mgr.GetSessions()|Where-Object{$_.SourceAppUserModelId -notlike '*ibis*' -and $_.SourceAppUserModelId -notlike '*electron*'})
-  if($Only){$all=@($all|Where-Object{$_.SourceAppUserModelId -like "*$Only*"})}
-  foreach($x in $all){if("$($x.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing'){return $x}}
-  if($Only){return ($all|Select-Object -First 1)}
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   $cur=$mgr.GetCurrentSession()
   if($cur -and $cur.SourceAppUserModelId -notlike '*ibis*' -and $cur.SourceAppUserModelId -notlike '*electron*'){return $cur}
   return ($all|Select-Object -First 1)

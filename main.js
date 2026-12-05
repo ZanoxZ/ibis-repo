@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 const {app,BrowserWindow,ipcMain,dialog,shell,nativeImage,clipboard,globalShortcut,screen,desktopCapturer,Notification,session}=require('electron');
 const fs=require('fs'),path=require('path'),{spawn,exec,execFile}=require('child_process'),os=require('os');
 const LA=require('./build/launchers.js');   // Epic, GOG, Xbox, EA, Ubisoft, Battle.net
@@ -17,25 +16,10 @@ app.whenReady().then(()=>{
   if(NOLOCK)return;
   try{const old=path.join(app.getPath('appData'),'glassbox','db.json');if(!fs.existsSync(dbFile())&&fs.existsSync(old)){fs.mkdirSync(path.dirname(dbFile()),{recursive:true});fs.copyFileSync(old,dbFile())}}catch{}
   try{if(load().cfg.autobak!==false)autoBak()}catch{}
-=======
-const {app,BrowserWindow,ipcMain,dialog,shell,nativeImage,clipboard,globalShortcut,screen,desktopCapturer,Notification}=require('electron');
-const fs=require('fs'),path=require('path'),{spawn,exec,execFile}=require('child_process'),os=require('os');
-const dbFile=()=>path.join(app.getPath('userData'),'db.json');
-const D={games:[],cols:[],emus:{},cfg:{},friends:[],profile:{name:'Joueur',emoji:'🎮',status:''}};
-const load=()=>{try{return{...D,...JSON.parse(fs.readFileSync(dbFile(),'utf8'))}}catch{return structuredClone(D)}};
-const save=d=>fs.writeFileSync(dbFile(),JSON.stringify(d));
-let win;
-// ibis ne doit pas apparaître comme un lecteur multimédia dans Windows (sinon sa propre musique se voit dans le lecteur)
-app.commandLine.appendSwitch('disable-features','HardwareMediaKeyHandling,MediaSessionService');
-app.setAppUserModelId('dev.ibis.launcher');
-app.whenReady().then(()=>{
-  try{const old=path.join(app.getPath('appData'),'glassbox','db.json');if(!fs.existsSync(dbFile())&&fs.existsSync(old)){fs.mkdirSync(path.dirname(dbFile()),{recursive:true});fs.copyFileSync(old,dbFile())}}catch{}
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   const a=load().cfg.acrylic,ic=path.join(__dirname,'build','icon.ico');
   win=new BrowserWindow({...(fs.existsSync(ic)?{icon:ic}:{}),width:1280,height:720,minWidth:900,minHeight:560,frame:false,
     backgroundColor:a?'#00000000':'#0b0f1a',...(a?{backgroundMaterial:'acrylic'}:{}),
     webPreferences:{preload:path.join(__dirname,'preload.js')}});
-<<<<<<< HEAD
   win.setMenuBarVisibility(false);win.loadFile('renderer/index.html');win.webContents.setWebRTCIPHandlingPolicy('default_public_and_private_interfaces');
   // Remote Play : la source d'écran choisie dans ibis est donnée directement à getDisplayMedia (avec le son du système)
   session.defaultSession.setDisplayMediaRequestHandler(async(req,cb)=>{try{const s=(await desktopCapturer.getSources({types:['screen','window']})).find(x=>x.id===rpChosen);if(!s)return cb({});cb({video:s,audio:'loopback'})}catch{cb({})}});
@@ -46,12 +30,6 @@ app.whenReady().then(()=>{
   // Raccourcis globaux : revenir à ibis / quitter le jeu en cours (même en plein jeu)
   globalShortcut.register('Control+Alt+I',()=>{win.restore();win.show();win.focus()});
   globalShortcut.register('Control+Alt+Q',()=>{if(cur)exec('taskkill /PID '+cur.pid+' /T /F',{windowsHide:true});else killWatched()});
-=======
-  win.setMenuBarVisibility(false);win.loadFile('renderer/index.html');
-  // Raccourcis globaux : revenir à ibis / quitter le jeu en cours (même en plein jeu)
-  globalShortcut.register('Control+Alt+I',()=>{win.restore();win.show();win.focus()});
-  globalShortcut.register('Control+Alt+Q',()=>{if(cur)exec('taskkill /PID '+cur.pid+' /T /F',{windowsHide:true})});
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   // Capture d'écran : Ctrl+Alt+S (peut être noire en plein écran exclusif)
   globalShortcut.register('Control+Alt+S',async()=>{try{const d=screen.getPrimaryDisplay(),sz={width:Math.round(d.size.width*d.scaleFactor),height:Math.round(d.size.height*d.scaleFactor)};
     const src=await desktopCapturer.getSources({types:['screen'],thumbnailSize:sz}),img=src[0]?.thumbnail;if(!img||img.isEmpty())return;
@@ -85,19 +63,12 @@ ipcMain.handle('steam',(e,x)=>steamGames(x));
 ipcMain.handle('roms',(e,d,x)=>{const out=[];const w=(p,n)=>{let l=[];try{l=fs.readdirSync(p,{withFileTypes:true})}catch{return}
   for(const f of l){const q=path.join(p,f.name);if(f.isDirectory()){if(n<3)w(q,n+1)}else if(x.includes(path.extname(f.name).slice(1).toLowerCase()))out.push(q)}};w(d,0);return out});
 let cur=null;
-<<<<<<< HEAD
 ipcMain.handle('launch',async(e,g,step,gm,opt)=>{
   const info=gm?await gmStart(gm):null;
   if(opt)optStart(g,opt);
   if(step)win.minimize();
   if(g.type==='steam'){shell.openExternal('steam://rungameid/'+g.appid);watchSteam(g);return info}
   if(LA.TYPES.includes(g.type)){const r=launchExt(g);if(r?.error){gmEnd();return{...info,error:r.error}}watchDir(g);return info}
-=======
-ipcMain.handle('launch',async(e,g,step,gm)=>{
-  const info=gm?await gmStart(gm):null;
-  if(step)win.minimize();
-  if(g.type==='steam'){shell.openExternal('steam://rungameid/'+g.appid);watchSteam(g);return info}
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   const t0=Date.now(),rom=g.type==='rom',exe=rom?g.emu.exe:g.path;
   // "start /wait /high" : attend la fin du jeu et peut lui donner la priorité élevée
   cur=spawn(`start "" /wait ${gm?.boost?'/high ':''}"${exe}" ${rom?g.emu.args.replace('{rom}',()=>g.path):''}`,{shell:true,cwd:path.dirname(exe),windowsVerbatimArguments:true,stdio:'ignore'});
@@ -105,11 +76,8 @@ ipcMain.handle('launch',async(e,g,step,gm)=>{
   return info});
 
 // Avatar : recadrage carré + miniature pour les amis
-<<<<<<< HEAD
 // Lit une image (GIF, WebP, PNG, JPEG) et la rend en data URL : le renderer en tire une image fixe pour les amis
 ipcMain.handle('fileData',(e,p)=>{try{const b=fs.readFileSync(p);if(b.length>30e6)return null;const mt={gif:'image/gif',webp:'image/webp',png:'image/png',apng:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg'}[path.extname(p).slice(1).toLowerCase()];return mt?`data:${mt};base64,${b.toString('base64')}`:null}catch{return null}});
-=======
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 ipcMain.handle('avatar',(e,p)=>{let i=nativeImage.createFromPath(p);if(i.isEmpty())return null;
   const{width:w,height:h}=i.getSize(),s=Math.min(w,h);i=i.crop({x:(w-s)>>1,y:(h-s)>>1,width:s,height:s});
   const j=(n,q)=>'data:image/jpeg;base64,'+i.resize({width:n,height:n,quality:'best'}).toJPEG(q).toString('base64');
@@ -156,7 +124,6 @@ async function gmStart(o){
   }
   if(o.power){const m=/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i.exec(await sh('powercfg /getactivescheme'));if(m){GM.scheme=m[0];await sh('powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c')}}
   return{n:names.length,freed:Math.max(0,os.freemem()-before)}}
-<<<<<<< HEAD
 async function gmEnd(){boostStop();if(!GM)return;const g=GM;GM=null;
   if(g.scheme)await sh('powercfg /setactive '+g.scheme);
   for(const p of g.paths)try{spawn(p,[],{detached:true,stdio:'ignore'}).unref()}catch{}}
@@ -208,11 +175,6 @@ function boostStop(){const S=OPT;if(!S)return;OPT=null;try{S.proc?.kill()}catch{
   if(S.low)setLow(S,false);
   (async()=>{for(const x of S.saved)await REG(regBackArgs(x))})().catch(()=>{})}
 app.on('before-quit',()=>{const S=OPT;OPT=null;if(!S)return;try{S.proc?.kill()}catch{}for(const x of S.saved)try{require('child_process').execFileSync('reg',regBackArgs(x),{windowsHide:true})}catch{}});
-=======
-async function gmEnd(){if(!GM)return;const g=GM;GM=null;
-  if(g.scheme)await sh('powercfg /setactive '+g.scheme);
-  for(const p of g.paths)try{spawn(p,[],{detached:true,stdio:'ignore'}).unref()}catch{}}
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
 app.on('before-quit',()=>{if(GM?.scheme)try{require('child_process').execSync('powercfg /setactive '+GM.scheme)}catch{}});
 ipcMain.handle('gmRunning',async(e,names)=>{const out=await sh('tasklist /fo csv /nh'),run=new Set([...out.matchAll(/^"([^"]+)"/gm)].map(m=>m[1].toLowerCase().replace(/\.exe$/,'')));
   return(names||[]).filter(n=>run.has(n.toLowerCase().replace(/\.exe$/,'')))});
@@ -225,11 +187,7 @@ ipcMain.on('fs',(e,b)=>win.setFullScreen(!!b));
 let mp=null;
 function mediaStop(){try{mp?.kill()}catch{}mp=null}
 function mediaStart(only){mediaStop();
-<<<<<<< HEAD
   const f=path.join(app.getPath('userData'),'media.ps1');try{fs.writeFileSync(f,fs.readFileSync(path.join(__dirname,'media.ps1')))}catch{return}
-=======
-  const f=path.join(app.getPath('userData'),'media.ps1');fs.writeFileSync(f,fs.readFileSync(path.join(__dirname,'media.ps1')));
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
   mp=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',f,...(only?['-Only',only]:[])],{windowsHide:true});
   let buf='';mp.stdout.setEncoding('utf8');
   mp.stdout.on('data',d=>{buf+=d;let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l[0]==='{')try{win?.webContents.send('media',JSON.parse(l))}catch{}}});
@@ -248,7 +206,6 @@ ipcMain.handle('meta',async(e,g,key)=>{try{
 }catch(x){return err(x)}});
 
 ipcMain.on('notify',(e,t,b)=>{try{new Notification({title:t,body:b}).show()}catch{}});
-<<<<<<< HEAD
 
 // ---------- Sauvegarde / restauration / mises à jour ----------
 const TAR=path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe');
@@ -420,5 +377,3 @@ ipcMain.handle('resolveMedia',async(e,raw)=>{try{
   if(cand[0])return{url:cand[0],video:false};
   throw new Error('Aucune image animée trouvée sur cette page')
 }catch(x){return{error:String(x.message||x)}}});
-=======
->>>>>>> d6a2eb1920d3a366be4511f2a59fbf81f1604843
