@@ -140,11 +140,30 @@ function swFocus(){if(!document.getElementById('swr'))return;const a=document.ac
 const TOPI=[[/^\s*⌂\s*/,'home'],[/^\s*⚙\s*/,'settings'],[/^\s*⛶\s*/,'full'],[/^\s*—\s*/,'min'],[/^\s*⏻\s*/,'quit'],[/^\s*🔒\s*/,'lock'],[/^\s*🔔\s*/,'bell'],[/^\s*🎙●?\s*/,'vocal'],[/^\s*👥\s*/,'friends']];
 function topIcons(){if(!window.ICO)return;for(const b of document.querySelectorAll('#top button')){const n=b.firstChild;if(!n||n.nodeType!==3)continue;
   for(const[re,k]of TOPI)if(re.test(n.textContent)){n.textContent=n.textContent.replace(re,'');b.insertAdjacentHTML('afterbegin',ICO[k]);b.classList.add('ico');break}}}
-const _topbar=topbar;topbar=function(){_topbar.apply(this,arguments);topIcons();
-  const bl=document.querySelector('#top .bell');if(bl&&window.ICO&&!document.querySelector('#top [data-v=media]'))bl.insertAdjacentHTML('beforebegin',`<button data-a=go data-v=media title="Multimédia" class="ico${S.v==='media'?' on':''}">${ICO.media}</button>`)};
+/* ---------- menu rapide : les boutons du haut à droite sont remplacés par un seul bouton qui ouvre la barre d'icônes ---------- */
+const TOPOUT='[data-a=home],[data-a=go][data-v=settings],[data-a=full],[data-a=min],[data-a=quit],[data-a=nc],[data-a=vcopen],[data-a=fp],[data-a=lock]';
+const cnt=()=>{let n=0;try{n+=(NC.unseen||0)+(badge()||0)}catch{}return n};
+const _topbar=topbar;topbar=function(){_topbar.apply(this,arguments);const t=document.getElementById('top');if(!t)return;
+  t.querySelectorAll(TOPOUT).forEach(b=>b.remove());
+  if(typeof VC!=='undefined'&&VC.room)t.insertAdjacentHTML('beforeend',`<button class="chip f" data-a=vcopen title="Salon vocal">🎙 ${E(String(VC.room.name).slice(0,14))}</button>`);
+  t.insertAdjacentHTML('beforeend',`<button class="f ico dkm" data-wa=dock title="Menu (M)">${ic('menu')}${cnt()?'<i class=mdot></i>':''}</button>`)};
+document.body.insertAdjacentHTML('beforeend','<div id=dock></div>');
+const DK=[['home','home','Accueil'],['library','go','Bibliothèque','library'],['media','go','Multimédia','media'],['stats','go','Statistiques','stats'],['profile','go','Profil','profile'],'|',['friends','fp','Amis'],['vocal','vcopen','Salons vocaux'],['bell','nc','Notifications'],'|',['settings','go','Réglages','settings'],'|',['lock','lock','Verrouiller'],['full','full','Plein écran'],['min','min','Réduire'],['quit','quit','Quitter']];
+let DKF=null;
+function dockHtml(){const nb=k=>{let n=0;try{n=k==='friends'?badge():k==='bell'?NC.unseen:0}catch{}return n?`<b class=bdg>${n}</b>`:''};
+  return`<div class=dkp><kbd class=lb>LB</kbd>${DK.map(x=>x==='|'?'<i class=dks></i>':(x[1]==='lock'&&!db.cfg.pin)?'':`<button class="f dkb${(x[1]==='home'&&S.v==='home')||(x[3]&&S.v===x[3])?' here':''}" data-a=${x[1]}${x[3]?' data-v='+x[3]:''}>${ic(x[0])}${nb(x[0])}<small>${x[2]}</small></button>`).join('')}<kbd class=rb>RB</kbd></div>`}
+window.dockClose=()=>{const d=document.getElementById('dock');if(!d||!d.classList.contains('on'))return false;d.classList.remove('on');const f=DKF;DKF=null;try{f?.focus?.({preventScroll:true})}catch{};return true};
+window.dockToggle=()=>ACT.dock();
+ACT.dock=()=>{if(window.dockClose())return;const d=document.getElementById('dock');DKF=document.activeElement;d.innerHTML=dockHtml();d.classList.add('on');snd('ok');setTimeout(()=>(d.querySelector('.here')||d.querySelector('.dkb'))?.focus(),30)};
+document.addEventListener('click',e=>{const d=document.getElementById('dock');if(!d||!d.classList.contains('on')||e.target.closest('[data-wa=dock]'))return;
+  if(e.target.closest('.dkb')){DKF=null;setTimeout(()=>d.classList.remove('on'),0)}else if(!e.target.closest('.dkp'))window.dockClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.dockClose()){e.stopPropagation();e.preventDefault()}
+  else if((e.key==='m'||e.key==='M')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!e.target.isContentEditable&&!document.querySelector('#modal.on,#lock.on')){e.preventDefault();ACT.dock()}},true);
 
 /* ---------- LB / RB : dans l'accueil Switch, ils font défiler la barre d'icônes ---------- */
-window.swDock=d=>{if(S.v!=='home'||!document.getElementById('swr')||document.querySelector('#modal.on')||FP.open)return false;
+window.swDock=d=>{const dk=document.getElementById('dock');
+  if(dk&&dk.classList.contains('on')){const B=[...dk.querySelectorAll('.dkb')],a=document.activeElement;let i=B.indexOf(a);i=Math.max(0,Math.min(B.length-1,(i<0?0:i)+d));B[i]?.focus();snd('move');return true}
+  if(S.v!=='home'||!document.getElementById('swr')||document.querySelector('#modal.on')||FP.open)return false;
   const B=$$('.swd .sw-c'),a=document.activeElement;let i=B.indexOf(a);if(i<0)i=d>0?-1:B.length;i=Math.max(0,Math.min(B.length-1,i+d));B[i]?.focus();snd('move');return true};
 
 /* ---------- bibliothèque en grille façon console : tuiles alignées, taille réglable ---------- */

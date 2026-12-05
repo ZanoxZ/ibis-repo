@@ -426,7 +426,7 @@ function render(){$('#view').innerHTML=V[S.v]();topbar();
   if(S.v==='game'){bindBox();setBg(byId(S.id))}
   if(FP.open)fpRender();music()}
 function go(v){if(locked)return;if(v==='friends')return fpOpen();if(v===S.v)return render();S.stack.push({v:S.v,id:S.id});S.v=v;vt(()=>{render();($('#view .f,#view button,#view input')||{}).focus?.({preventScroll:true})})}
-function back(){if(locked)return;if(oskT)return oskClose();const p=S.stack.pop();if(!p)return;snd('back');S.v=p.v;S.id=p.id;vt(render)}
+function back(){if(locked)return;if(oskT)return oskClose();if(window.dockClose&&window.dockClose())return;const p=S.stack.pop();if(!p)return;snd('back');S.v=p.v;S.id=p.id;vt(render)}
 function setBg(g){if((db.cfg.bgmode||'jeu')!=='jeu')return;const u=g?.bg||g?.cover;if(u&&u!==bgUrl){bgUrl=u;$('#bg').style.backgroundImage=`url("${u}")`}}
 function bindBox(){const b=$('#box'),n=$('#boxin');let x=0,d=0,dr=0;b.onpointerdown=e=>{dr=1;n.style.animation='none';x=e.clientX-d;b.setPointerCapture(e.pointerId)};b.onpointermove=e=>{if(dr){d=e.clientX-x;n.style.transform=`rotateY(${d*.6}deg)`}};b.onpointerup=()=>dr=0}
 
@@ -684,7 +684,7 @@ document.addEventListener('focusin',e=>{const el=e.target.closest?.('[data-a=gam
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
 
 // Navigation clavier / manette (déplacement spatial)
-function move(dx,dy){const els=[...document.querySelectorAll(locked?'#lock button':oskT?'#osk button':$('#modal.on')?'#modal .f,#modal button,#modal input':NC.open?'#np .f,#np button,#top button':FP.open?'#fp .f,#fp button,#fp input,#top button':'#view .f,#view button,#view input,#top button')].filter(e=>e.offsetParent),c=els.includes(document.activeElement)?document.activeElement:null;
+function move(dx,dy){const els=[...document.querySelectorAll(locked?'#lock button':oskT?'#osk button':$('#dock.on')?'#dock button':$('#modal.on')?'#modal .f,#modal button,#modal input':NC.open?'#np .f,#np button,#top button':FP.open?'#fp .f,#fp button,#fp input,#top button':'#view .f,#view button,#view input,#top button')].filter(e=>e.offsetParent),c=els.includes(document.activeElement)?document.activeElement:null;
   if(!c)return els[0]?.focus();const r=c.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best,bs=1e9;
   for(const e of els){if(e===c)continue;const q=e.getBoundingClientRect(),x=q.x+q.width/2-cx,y=q.y+q.height/2-cy,al=x*dx+y*dy;if(al<4)continue;const s=al+(Math.abs(x*dy)+Math.abs(y*dx))*2;if(s<bs){bs=s;best=e}}
   if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});snd('move')}}
@@ -696,7 +696,7 @@ addEventListener('keydown',e=>{const t=e.target,inp=/INPUT|SELECT|TEXTAREA/.test
   else if(e.key==='Enter'&&t.classList.contains('f')&&t.tagName!=='BUTTON')t.click();
   else if(e.key==='/'){e.preventDefault();go('library');setTimeout(()=>$('#q')?.focus(),60)}});
 const gp={};setInterval(()=>{const p=navigator.getGamepads?.()[0];if(!p||rpCap())return;if(!hintsGp){hintsGp=1;$('#hints').textContent='✛ Naviguer · Ⓐ Ouvrir · Ⓑ Retour · Ⓨ Amis · LB/RB Sections · Menu Réglages · Ctrl+Alt+I : revenir à ibis'}const a=p.axes,st={14:a[0]<-.6,15:a[0]>.6,12:a[1]<-.6,13:a[1]>.6},b=i=>p.buttons[i]?.pressed||st[i];
-  const M={12:()=>move(0,-1),13:()=>move(0,1),14:()=>move(-1,0),15:()=>move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):fpToggle(),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings')};
+  const M={12:()=>move(0,-1),13:()=>move(0,1),14:()=>move(-1,0),15:()=>move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):fpToggle(),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings'),8:()=>window.dockToggle&&window.dockToggle()};
   for(const k in M){if(b(k)&&!gp[k]){usingGp=1;lastAct=Date.now();M[k]()}gp[k]=b(k)}},100);
 
 // ---- Animation de démarrage (papillon ibis) : clic ou touche pour passer ----

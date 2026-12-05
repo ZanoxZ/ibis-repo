@@ -19,6 +19,7 @@ window.ICO={
  camera:mk('camera','#f43f5e','#ec4899',`<path d="M8 16h8l3-5h10l3 5h8a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V19a3 3 0 0 1 3-3Z"/><circle cx="24" cy="27.500" r="7" ${N}/>`),
  trophy:mk('trophy','#fbbf24','#f97316',`<path d="M15 7h18v13a9 9 0 0 1-18 0Z"/><path d="M15 11H8c0 7 3 10 7 10M33 11h7c0 7-3 10-7 10M24 29v8M16 42h16" ${N}/>`),
  media:mk('media','#ec4899','#8b5cf6',`<path d="M19 34V11l19-4v23" ${N}/><circle cx="13.500" cy="35" r="6"/><circle cx="32.500" cy="31" r="6"/>`),
+ menu:mk('menu','#6366f1','#a855f7',[8,24,40].flatMap(y=>[8,24,40].map(x=>`<circle cx="${x}" cy="${y}" r="3.600"/>`)).join('')),
  switch:mk('switch','#ef4444','#3b82f6',`<rect x="5" y="7" width="15" height="34" rx="6.500"/><rect x="28" y="7" width="15" height="34" rx="6.500"/><circle cx="12.500" cy="17" r="2.600" ${D}/><circle cx="35.500" cy="31" r="2.600" ${D}/>`),
  wiiu:mk('wiiu','#06b6d4','#3b82f6',`<rect x="4" y="11" width="40" height="26" rx="9"/><rect x="14.500" y="16.500" width="19" height="15" rx="3.500" ${N}/>`),
  classic:mk('classic','#a855f7','#ec4899',`<rect x="7" y="8" width="34" height="9" rx="3.500"/><rect x="7" y="19.500" width="34" height="9" rx="3.500"/><rect x="7" y="31" width="34" height="9" rx="3.500"/>`)
