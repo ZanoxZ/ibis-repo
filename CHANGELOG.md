@@ -1,4 +1,8 @@
 # Journal des versions d'ibis
+## 0.27.0
+- **Groupes** : bouton « Ajouter au chat » (avatars des participants) pour créer un groupe depuis une discussion, « Nouveau groupe » dans la liste, ajout de membres, quitter le groupe ; panneau de droite avec la liste des membres
+- **Emojis et autocollants** : bouton 🏷 dans la barre d'envoi ; une trentaine d'emojis et 20 autocollants originaux (GG, WP, NICE, visages, cœur, étoile, manette…) envoyables seuls
+- **Logos à la place des emoji** : tous les emoji de l'interface (boutons, titres, notifications…) sont remplacés par le jeu d'icônes d'ibis (une quarantaine de nouveaux logos) ; les messages, statuts et avatars gardent leurs vrais emoji
 ## 0.26.1
 - Nouveau **Hub amis** (icône 💬 dans la barre Switch et dans le menu ⠿) : barre d'amis avec bulles de statut, « En ce moment » (à quoi joue chaque ami, avec la pochette si tu as le jeu), fil d'actualité
 - **Profils d'amis** : bannière, statut, jeu en cours et publications ; ton propre profil permet de changer la bannière et le statut (partagés automatiquement avec tes amis)

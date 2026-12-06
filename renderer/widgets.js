@@ -145,13 +145,19 @@ const TOPOUT='[data-a=home],[data-a=go][data-v=settings],[data-a=full],[data-a=m
 const cnt=()=>{let n=0;try{n+=(NC.unseen||0)+(badge()||0)}catch{}return n};
 const _topbar=topbar;topbar=function(){_topbar.apply(this,arguments);const t=document.getElementById('top');if(!t)return;
   t.querySelectorAll(TOPOUT).forEach(b=>b.remove());
+  t.querySelectorAll('.fpt').forEach(b=>b.remove());
+  {const pc=t.querySelector('.chip[data-v=profile]');if(pc&&typeof soc!=='undefined'&&soc.st==='ok')pc.insertAdjacentHTML('afterend',fpill().replace('class="f dkb dkf"','class="f fpt dkf"'))}
   if(typeof VC!=='undefined'&&VC.room)t.insertAdjacentHTML('beforeend',`<button class="chip f" data-a=vcopen title="Salon vocal">🎙 ${E(String(VC.room.name).slice(0,14))}</button>`);
   t.insertAdjacentHTML('beforeend',`<button class="f ico dkm" data-wa=dock title="Menu (M)">${ic('menu')}${cnt()?'<i class=mdot></i>':''}</button>`)};
 document.body.insertAdjacentHTML('beforeend','<div id=dock></div>');
 const DK=[['home','home','Accueil'],['library','go','Bibliothèque','library'],['media','go','Multimédia','media'],['stats','go','Statistiques','stats'],['profile','go','Profil','profile'],'|',['friends','go','Hub amis','hub'],['vocal','vcopen','Salons vocaux'],['bell','nc','Notifications'],'|',['settings','go','Réglages','settings'],'|',['lock','lock','Verrouiller'],['full','full','Plein écran'],['min','min','Réduire'],['quit','quit','Quitter']];
 let DKF=null;
+const onl=()=>{try{return(soc.friends||[]).filter(n=>pres[n]?.on)}catch{return[]}};
+function fpill(){const L=onl(),n=L.length,u=Math.min(3,n);return`<button class="f dkb dkf" data-a=fp title="Liste d’amis (Y)"><span class=fpp><b>${n?'+'+n:'0'}</b>${L.slice(0,u).map(x=>`<span class=fpa1>${av(pres[x])}</span>`).join('')}</span><small>Amis en ligne</small><kbd>Y</kbd></button>`}
+window.fpill=fpill;
+document.addEventListener('keydown',e=>{if((e.key==='y'||e.key==='Y')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!e.target.isContentEditable&&!document.querySelector('#modal.on,#lock.on,#man.on,#hubc.on')){e.preventDefault();window.dockClose?.();fpToggle()}},true);
 function dockHtml(){const nb=k=>{let n=0;try{n=k==='friends'?badge():k==='bell'?NC.unseen:0}catch{}return n?`<b class=bdg>${n}</b>`:''};
-  return`<div class=dkp><kbd class=lb>LB</kbd>${DK.map(x=>x==='|'?'<i class=dks></i>':(x[1]==='lock'&&!db.cfg.pin)?'':`<button class="f dkb${(x[1]==='home'&&S.v==='home')||(x[3]&&S.v===x[3])?' here':''}" data-a=${x[1]}${x[3]?' data-v='+x[3]:''}>${ic(x[0])}${nb(x[0])}<small>${x[2]}</small></button>`).join('')}<kbd class=rb>RB</kbd></div>`}
+  return`<div class=dkp><kbd class=lb>LB</kbd>${DK.map(x=>x==='|'?'<i class=dks></i>':x[0]==='fpill'?fpill():(x[1]==='lock'&&!db.cfg.pin)?'':`<button class="f dkb${(x[1]==='home'&&S.v==='home')||(x[3]&&S.v===x[3])?' here':''}" data-a=${x[1]}${x[3]?' data-v='+x[3]:''}>${ic(x[0])}${nb(x[0])}<small>${x[2]}</small></button>`).join('')}<kbd class=rb>RB</kbd></div>`}
 window.dockClose=()=>{const d=document.getElementById('dock');if(!d||!d.classList.contains('on'))return false;d.classList.remove('on');const f=DKF;DKF=null;try{f?.focus?.({preventScroll:true})}catch{};return true};
 window.dockToggle=()=>ACT.dock();
 ACT.dock=()=>{if(window.dockClose())return;const d=document.getElementById('dock');DKF=document.activeElement;d.innerHTML=dockHtml();d.classList.add('on');snd('ok');setTimeout(()=>(d.querySelector('.here')||d.querySelector('.dkb'))?.focus(),30)};
