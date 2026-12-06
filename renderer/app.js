@@ -68,7 +68,7 @@ const perf=()=>{const c=db.cfg,k=(key,t,d)=>`<label class=line>${t}<input type=c
   <div class="glass sec"><h3>Mode console</h3>${k('console','Plein écran, curseur masqué')}${k('autostart','Lancer ibis au démarrage de Windows')}${k('splash','Animation au démarrage',1)}<label class=line>Taille de l’interface<input type=range min=80 max=160 data-k=cfg.scale value="${c.scale||100}"></label></div>`};
 const applyConsole=()=>{document.body.classList.remove('nocur');clearTimeout(ci);if(db.cfg.console)ci=setTimeout(()=>document.body.classList.add('nocur'),3000)};
 addEventListener('mousemove',e=>{if(e.movementX||e.movementY)usingGp=0;applyConsole()});
-const cyc=d=>{if(locked)return;if(window.swDock&&window.swDock(d))return;const L=['home','library','media','settings'],i=L.indexOf(S.v);S.stack=[];S.v=L[(i<0?0:i+d+L.length)%L.length];vt(render)};
+const cyc=d=>{if(locked)return;if(window.manMove&&window.manMove(d,0))return;if(window.swDock&&window.swDock(d))return;const L=['home','library','media','settings'],i=L.indexOf(S.v);S.stack=[];S.v=L[(i<0?0:i+d+L.length)%L.length];vt(render)};
 // ---- Thèmes, fonds, musique d'ambiance, clavier à l'écran ----
 let mel=null,gen=null,oskT=null,oskV='',oskL='a',oskSh=0,usingGp=0,mtm=0;
 const THEMES=[['nuit','Nuit','#4fd1c5'],['wiiu','Wii U','#1fb2e6'],['ds3','3DS','#e4002b'],['sakura','Sakura','#ff7eb6'],['neon','Néon','#b07cff'],['foret','Forêt','#5fd38d']];
@@ -135,7 +135,7 @@ function startGen(ctx,vol){ac??=new AudioContext();ac.resume();
   gen.ctx=ctx;if(gen.v!==vol){gen.v=vol;gen.g.gain.cancelScheduledValues(ac.currentTime);gen.g.gain.linearRampToValueAtTime(vol*1.1,ac.currentTime+1.5)}}
 function stopGen(){if(!gen)return;const g=gen;gen=null;clearInterval(g.t);g.g.gain.cancelScheduledValues(ac.currentTime);g.g.gain.linearRampToValueAtTime(0,ac.currentTime+.8);setTimeout(()=>g.g.disconnect(),1000)}
 function music(){clearTimeout(mtm);mtm=setTimeout(musicNow,150)}
-const musicWhy=()=>!db.cfg.music?'musique désactivée':now?'un jeu est en cours':RP?.on?'partage d’écran en cours':VC?.room?'salon vocal en cours':document.hidden?'fenêtre masquée':media?.st==='Playing'?'une autre musique joue (lecteur multimédia)':'';
+const musicWhy=()=>!db.cfg.music?'musique désactivée':window.gtOn?.()?'musique du jeu en cours':now?'un jeu est en cours':RP?.on?'partage d’écran en cours':VC?.room?'salon vocal en cours':document.hidden?'fenêtre masquée':media?.st==='Playing'?'une autre musique joue (lecteur multimédia)':'';
 // Écran de verrouillage : sa propre musique si un code est défini et qu'un fichier a été choisi, sinon la musique habituelle
 const codeCtx=()=>locked&&db.cfg.pin&&db.cfg.mus?.code?'code':null;
 function musicNow(){const why=musicWhy(),ctx=why?null:(codeCtx()||MCTX[S.v]||'menu'),src=ctx&&db.cfg.mus?.[ctx],vol=(db.cfg.mvol??35)/100;
@@ -426,7 +426,7 @@ function render(){$('#view').innerHTML=V[S.v]();topbar();
   if(S.v==='game'){bindBox();setBg(byId(S.id))}
   if(FP.open)fpRender();music()}
 function go(v){if(locked)return;if(v==='friends')return fpOpen();if(v===S.v)return render();S.stack.push({v:S.v,id:S.id});S.v=v;vt(()=>{render();($('#view .f,#view button,#view input')||{}).focus?.({preventScroll:true})})}
-function back(){if(locked)return;if(oskT)return oskClose();if(window.dockClose&&window.dockClose())return;const p=S.stack.pop();if(!p)return;snd('back');S.v=p.v;S.id=p.id;vt(render)}
+function back(){if(locked)return;if(window.manClose&&window.manClose())return;if(oskT)return oskClose();if(window.dockClose&&window.dockClose())return;const p=S.stack.pop();if(!p)return;snd('back');S.v=p.v;S.id=p.id;vt(render)}
 function setBg(g){if((db.cfg.bgmode||'jeu')!=='jeu')return;const u=g?.bg||g?.cover;if(u&&u!==bgUrl){bgUrl=u;$('#bg').style.backgroundImage=`url("${u}")`}}
 function bindBox(){const b=$('#box'),n=$('#boxin');let x=0,d=0,dr=0;b.onpointerdown=e=>{dr=1;n.style.animation='none';x=e.clientX-d;b.setPointerCapture(e.pointerId)};b.onpointermove=e=>{if(dr){d=e.clientX-x;n.style.transform=`rotateY(${d*.6}deg)`}};b.onpointerup=()=>dr=0}
 
@@ -696,7 +696,7 @@ addEventListener('keydown',e=>{const t=e.target,inp=/INPUT|SELECT|TEXTAREA/.test
   else if(e.key==='Enter'&&t.classList.contains('f')&&t.tagName!=='BUTTON')t.click();
   else if(e.key==='/'){e.preventDefault();go('library');setTimeout(()=>$('#q')?.focus(),60)}});
 const gp={};setInterval(()=>{const p=navigator.getGamepads?.()[0];if(!p||rpCap())return;if(!hintsGp){hintsGp=1;$('#hints').textContent='✛ Naviguer · Ⓐ Ouvrir · Ⓑ Retour · Ⓨ Amis · LB/RB Sections · Menu Réglages · Ctrl+Alt+I : revenir à ibis'}const a=p.axes,st={14:a[0]<-.6,15:a[0]>.6,12:a[1]<-.6,13:a[1]>.6},b=i=>p.buttons[i]?.pressed||st[i];
-  const M={12:()=>move(0,-1),13:()=>move(0,1),14:()=>move(-1,0),15:()=>move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):fpToggle(),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings'),8:()=>window.dockToggle&&window.dockToggle()};
+  const M={12:()=>move(0,-1),13:()=>move(0,1),14:()=>window.manMove?.(-1,0)||move(-1,0),15:()=>window.manMove?.(1,0)||move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):fpToggle(),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings'),8:()=>window.dockToggle&&window.dockToggle()};
   for(const k in M){if(b(k)&&!gp[k]){usingGp=1;lastAct=Date.now();M[k]()}gp[k]=b(k)}},100);
 
 // ---- Animation de démarrage (papillon ibis) : clic ou touche pour passer ----

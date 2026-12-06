@@ -368,6 +368,20 @@ ipcMain.handle('coverFind',async(e,title,artist)=>{try{const t=String(title||'')
   if(!u)try{const r=await(await fetch('https://api.deezer.com/search?limit=1&q='+q,{signal:AbortSignal.timeout(6000)})).json();u=r.data?.[0]?.album?.cover_big||null}catch{}
   if(u&&!/^https:\/\//.test(u))u=null;covCache.set(k,u);return u}catch{return null}});
 
+// ---------- Musique liée au jeu : extraits officiels (BO) via iTunes puis Deezer ----------
+const ostCache=new Map();
+ipcMain.handle('ostFind',async(e,name)=>{try{const n=clean(String(name||'').slice(0,100)).replace(/\s*[\[(].*?[\])]/g,'').trim();if(!n)return[];
+  const k=nz(n);if(ostCache.has(k))return ostCache.get(k);const out=[],seen=new Set();
+  const ok=(t,c,a)=>sim(n,c)>=.6||sim(n,t)>=.6||(nz(c+' '+t+' '+a).includes(nz(n))&&nz(n).length>3);
+  const add=(t,a,u,c)=>{if(!u||!/^https:\/\//.test(u)||seen.has(u)||!t)return;seen.add(u);out.push({t:String(t).slice(0,80),a:String(a||'').slice(0,60),url:u})};
+  for(const q of [n+' original soundtrack',n+' OST',n]){if(out.length>=8)break;
+    try{const r=await(await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=25&term='+encodeURIComponent(q),{signal:AbortSignal.timeout(7000)})).json();
+      for(const x of r.results||[])if(ok(x.trackName||'',x.collectionName||'',x.artistName||'')&&/soundtrack|ost|score|game|music|theme/i.test((x.collectionName||'')+' '+(x.primaryGenreName||'')+' '+(x.trackName||'')))add(x.trackName,x.artistName,x.previewUrl)}catch{}}
+  if(out.length<3)for(const q of [n+' soundtrack',n+' ost']){
+    try{const r=await(await fetch('https://api.deezer.com/search?limit=25&q='+encodeURIComponent(q),{signal:AbortSignal.timeout(7000)})).json();
+      for(const x of r.data||[])if(ok(x.title||'',x.album?.title||'',x.artist?.name||''))add(x.title,x.artist?.name,x.preview)}catch{}}
+  const res=out.slice(0,10);ostCache.set(k,res);return res}catch{return[]}});
+
 // ---------- Lien de bannière : transforme un lien de PAGE (Klipy, Tenor, Giphy…) en lien direct vers le GIF / la vidéo ----------
 ipcMain.handle('resolveMedia',async(e,raw)=>{try{
   const u=new URL(String(raw).trim());if(!/^https?:$/.test(u.protocol))throw new Error('Adresse invalide');

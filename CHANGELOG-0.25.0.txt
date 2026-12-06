@@ -1,0 +1,4 @@
+## 0.25.0
+- Fiche d'un jeu : la pochette devient un vrai **boîtier de jeu en 3D** (bandeau plateforme · DVD-ROM, reflet, tranche). Glisse pour le faire tourner, clique pour l'ouvrir et voir le disque
+- « À propos » est remplacé par un **Manuel** à lire page par page : couverture, sommaire, présentation illustrée, fiche technique, illustrations, journal, statistiques ; double page avec pages qui se tournent, miniatures, ← → / LB RB / clic, Aa pour la taille du texte, Échap / B pour fermer
+- **Musique du jeu** : extraits de la bande originale trouvés en ligne (iTunes puis Deezer) et joués sur la fiche du jeu, avec fondu ; le disque tourne pendant la lecture ; bouton ⏭ et interrupteur « Musique du jeu » ; l'ambiance se met en pause et revient en quittant la fiche
