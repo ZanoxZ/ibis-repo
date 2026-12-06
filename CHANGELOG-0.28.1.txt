@@ -1,0 +1,3 @@
+## 0.28.1
+- Profil › « Importer un Mii (InfiniMii) » : ouvre infinimii.com, tu copies l'image d'un vrai Mii (ou choisis un fichier / glisses une image / Ctrl+V), choisis le fond et le cadrage, et elle devient ta photo de profil (partagée avec tes amis)
+- L'avatar dessiné reste disponible sous « Avatar dessiné »
