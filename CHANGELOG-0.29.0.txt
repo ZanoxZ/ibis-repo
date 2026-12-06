@@ -1,0 +1,2 @@
+## 0.29.0
+- Réglages › Amis, vocal et médias › **Serveur d'amis** : démarrer / arrêter le serveur de présence et de chat directement depuis ibis (plus besoin de `npm run server`), choix du port, démarrage automatique avec ibis, bouton « Utiliser ce serveur », adresses à donner à tes amis (réseau local ou VPN) et journal du serveur

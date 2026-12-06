@@ -1,0 +1,10 @@
+Dans package.json, section "build" :
+
+1) Ajoute "server/**" dans le tableau "files" (par exemple après "renderer/**") :
+   "renderer/**",
+   "server/**"
+
+2) Ajoute juste après "files" (ou n'importe où dans "build") :
+   "asarUnpack": ["server/**", "node_modules/ws/**"],
+
+Ne change rien d'autre. "ws" est déjà dans "dependencies".

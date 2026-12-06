@@ -368,6 +368,22 @@ ipcMain.handle('coverFind',async(e,title,artist)=>{try{const t=String(title||'')
   if(!u)try{const r=await(await fetch('https://api.deezer.com/search?limit=1&q='+q,{signal:AbortSignal.timeout(6000)})).json();u=r.data?.[0]?.album?.cover_big||null}catch{}
   if(u&&!/^https:\/\//.test(u))u=null;covCache.set(k,u);return u}catch{return null}});
 
+// ---------- Serveur d'amis lancé depuis ibis (plus besoin de « npm run server ») ----------
+let SRV=null,SRVPORT=8787;const SRVLOG=[];
+const srvLog=t=>{String(t).split(/\r?\n/).filter(Boolean).forEach(l=>SRVLOG.push(l.slice(0,300)));SRVLOG.splice(0,Math.max(0,SRVLOG.length-80))};
+const srvFile=()=>path.join(__dirname,'server','server.js').replace('app.asar'+path.sep,'app.asar.unpacked'+path.sep);
+const lanIps=()=>{const o=[];for(const l of Object.values(os.networkInterfaces()))for(const a of l||[])if(a.family==='IPv4'&&!a.internal)o.push(a.address);return o};
+const srvState=()=>({on:!!SRV,port:SRVPORT,exists:fs.existsSync(srvFile()),log:SRVLOG.slice(-14),ips:lanIps()});
+ipcMain.handle('srvStatus',()=>srvState());
+ipcMain.handle('srvStart',(e,port)=>{try{if(SRV)return srvState();const f=srvFile();if(!fs.existsSync(f)){srvLog('Fichier introuvable : '+f);return srvState()}
+  SRVPORT=Math.max(1024,Math.min(65535,parseInt(port)||8787));const dir=path.join(app.getPath('userData'),'server');fs.mkdirSync(dir,{recursive:true});
+  const p=spawn(process.execPath,[f],{cwd:dir,windowsHide:true,env:{...process.env,ELECTRON_RUN_AS_NODE:'1',PORT:String(SRVPORT)},stdio:['ignore','pipe','pipe']});SRV=p;srvLog('Démarrage du serveur (port '+SRVPORT+')…');
+  p.stdout.on('data',d=>srvLog(d));p.stderr.on('data',d=>srvLog(d));
+  p.on('error',er=>{srvLog('Erreur : '+er.message);if(SRV===p)SRV=null});p.on('exit',c=>{srvLog('Serveur arrêté (code '+c+')');if(SRV===p)SRV=null});
+  return srvState()}catch(er){srvLog('Erreur : '+er.message);SRV=null;return srvState()}});
+ipcMain.handle('srvStop',async()=>{const p=SRV;if(p){SRV=null;try{p.kill()}catch{}srvLog('Serveur arrêté')}return srvState()});
+app.on('will-quit',()=>{try{SRV?.kill()}catch{}});
+
 // ---------- Musique liée au jeu : extraits officiels (BO) via iTunes puis Deezer ----------
 const ostCache=new Map();
 ipcMain.handle('ostFind',async(e,name)=>{try{const n=clean(String(name||'').slice(0,100)).replace(/\s*[\[(].*?[\])]/g,'').trim();if(!n)return[];
