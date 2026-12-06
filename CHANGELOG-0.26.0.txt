@@ -1,0 +1,7 @@
+## 0.26.1
+- Nouveau **Hub amis** (icône 💬 dans la barre Switch et dans le menu ⠿) : barre d'amis avec bulles de statut, « En ce moment » (à quoi joue chaque ami, avec la pochette si tu as le jeu), fil d'actualité
+- **Profils d'amis** : bannière, statut, jeu en cours et publications ; ton propre profil permet de changer la bannière et le statut (partagés automatiquement avec tes amis)
+- **Publications** façon tweet : texte, capture de jeu (fichier, collage Ctrl+V ou tes captures F12), jeu associé ; likes ❤, réponses et questions 💬
+- Page **Messages** en grand format : discussion, recherche, zone de saisie, envoi d'images, rangée d'avatars en bas ; Échap / B revient au hub
+- Tout passe par la messagerie du serveur existant (aucune mise à jour du serveur nécessaire)
+- Correctif : ta bannière s'affiche dans le hub ; Messages refait façon Discord (liste des discussions à gauche, discussion au milieu avec petite barre d'envoi en bas, profil de l'ami à droite)

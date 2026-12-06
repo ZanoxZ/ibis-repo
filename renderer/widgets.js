@@ -4,7 +4,7 @@
 const $$=s=>[...document.querySelectorAll(s)];
 const TYPES={game:['🎮','Jeu'],fav:['⭐','Favoris'],recent:['🕘','Récents'],col:['📁','Collection'],last:['▶️','Reprendre'],gif:['🖼','GIF / image / vidéo'],
   note:['📝','Note'],draw:['✏️','Dessin'],emoji:['🦋','Autocollant'],clock:['🕒','Horloge'],stats:['📊','Statistiques'],friends:['👥','Amis en ligne'],player:['🎵','Lecteur'],link:['🚀','Raccourci']};
-const LINKS={library:['📚','Bibliothèque','go'],media:['🎵','Multimédia','go'],settings:['⚙️','Réglages','go'],stats:['📊','Statistiques','go'],profile:['🙂','Profil','go'],friends:['👥','Amis','fp'],vocal:['🎙','Salons vocaux','vcopen']};
+const LINKS={library:['📚','Bibliothèque','go'],media:['🎵','Multimédia','go'],settings:['⚙️','Réglages','go'],stats:['📊','Statistiques','go'],profile:['🙂','Profil','go'],friends:['👥','Amis','fp'],hub:['💬','Hub amis','go'],vocal:['🎙','Salons vocaux','vcopen']};
 const SIZE={game:[1,1],fav:[2,1],recent:[2,1],col:[2,1],last:[3,2],gif:[2,2],note:[2,2],draw:[2,2],emoji:[1,1],clock:[2,1],stats:[3,1],friends:[3,1],player:[2,1],link:[1,1]};
 const uid=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let ED=false,DR=null,STAB=0,DW={er:false},PEND=null,GRAB=[0,0];
@@ -121,7 +121,7 @@ document.addEventListener('dragend',()=>{DR=null;noGhost()});
 const MODES=[['switch','switch','Switch'],['tiles','wiiu','Wii U'],['classic','classic','Classique']];
 const ic=k=>(window.ICO&&ICO[k])||'';
 const modeChips=cur=>MODES.map(([k,i,n])=>`<button class="f chipb ${cur===k?'sel':''}" data-wa=${k}>${ic(i)} ${n}</button>`).join('');
-const SWB=['library','media','stats','profile','friends','vocal','settings'];
+const SWB=['library','media','stats','profile','hub','vocal','settings'];
 let SWL=null;
 function swView(){const G=db.games,L=[...G].sort((a,b)=>(b.last||0)-(a.last||0)||(b.added||0)-(a.added||0)).slice(0,14);
   const tile=(g,i)=>`<div class="f sw-t" tabindex=0 data-a=game data-v="${E(g.id)}" data-n="${E(g.name)}" data-sub="${E(plat(g)+' · '+fmt(g.ms))}" style="--i:${i}">${ph(g.name)}${g.cover?`<img src="${E(g.cover)}" loading=lazy>`:''}</div>`;
@@ -148,7 +148,7 @@ const _topbar=topbar;topbar=function(){_topbar.apply(this,arguments);const t=doc
   if(typeof VC!=='undefined'&&VC.room)t.insertAdjacentHTML('beforeend',`<button class="chip f" data-a=vcopen title="Salon vocal">🎙 ${E(String(VC.room.name).slice(0,14))}</button>`);
   t.insertAdjacentHTML('beforeend',`<button class="f ico dkm" data-wa=dock title="Menu (M)">${ic('menu')}${cnt()?'<i class=mdot></i>':''}</button>`)};
 document.body.insertAdjacentHTML('beforeend','<div id=dock></div>');
-const DK=[['home','home','Accueil'],['library','go','Bibliothèque','library'],['media','go','Multimédia','media'],['stats','go','Statistiques','stats'],['profile','go','Profil','profile'],'|',['friends','fp','Amis'],['vocal','vcopen','Salons vocaux'],['bell','nc','Notifications'],'|',['settings','go','Réglages','settings'],'|',['lock','lock','Verrouiller'],['full','full','Plein écran'],['min','min','Réduire'],['quit','quit','Quitter']];
+const DK=[['home','home','Accueil'],['library','go','Bibliothèque','library'],['media','go','Multimédia','media'],['stats','go','Statistiques','stats'],['profile','go','Profil','profile'],'|',['friends','go','Hub amis','hub'],['vocal','vcopen','Salons vocaux'],['bell','nc','Notifications'],'|',['settings','go','Réglages','settings'],'|',['lock','lock','Verrouiller'],['full','full','Plein écran'],['min','min','Réduire'],['quit','quit','Quitter']];
 let DKF=null;
 function dockHtml(){const nb=k=>{let n=0;try{n=k==='friends'?badge():k==='bell'?NC.unseen:0}catch{}return n?`<b class=bdg>${n}</b>`:''};
   return`<div class=dkp><kbd class=lb>LB</kbd>${DK.map(x=>x==='|'?'<i class=dks></i>':(x[1]==='lock'&&!db.cfg.pin)?'':`<button class="f dkb${(x[1]==='home'&&S.v==='home')||(x[3]&&S.v===x[3])?' here':''}" data-a=${x[1]}${x[3]?' data-v='+x[3]:''}>${ic(x[0])}${nb(x[0])}<small>${x[2]}</small></button>`).join('')}<kbd class=rb>RB</kbd></div>`}
