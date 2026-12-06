@@ -373,16 +373,33 @@ let SRV=null,SRVPORT=8787;const SRVLOG=[];
 const srvLog=t=>{String(t).split(/\r?\n/).filter(Boolean).forEach(l=>SRVLOG.push(l.slice(0,300)));SRVLOG.splice(0,Math.max(0,SRVLOG.length-80))};
 const srvFile=()=>path.join(__dirname,'server','server.js').replace('app.asar'+path.sep,'app.asar.unpacked'+path.sep);
 const lanIps=()=>{const o=[];for(const l of Object.values(os.networkInterfaces()))for(const a of l||[])if(a.family==='IPv4'&&!a.internal)o.push(a.address);return o};
-const srvState=()=>({on:!!SRV,port:SRVPORT,exists:fs.existsSync(srvFile()),log:SRVLOG.slice(-14),ips:lanIps()});
+let TUN=null,TURL='',TBUSY='',TERR='';
+const tunBin=()=>path.join(app.getPath('userData'),'bin','cloudflared.exe');
+const tunStop=()=>{const p=TUN;TUN=null;TURL='';TBUSY='';if(p){try{p.kill()}catch{}srvLog('Partage Internet arrêté')}};
+async function tunGet(){const f=tunBin();if(fs.existsSync(f)&&fs.statSync(f).size>10e6)return f;
+  TBUSY='Téléchargement de cloudflared (une seule fois)…';fs.mkdirSync(path.dirname(f),{recursive:true});
+  const r=await fetch('https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe',{redirect:'follow'});if(!r.ok)throw new Error('Téléchargement impossible (HTTP '+r.status+')');
+  const b=Buffer.from(await r.arrayBuffer());if(b.length<10e6)throw new Error('Fichier téléchargé incomplet');fs.writeFileSync(f+'.part',b);fs.renameSync(f+'.part',f);return f}
+async function tunStart(){if(TUN||TBUSY)return;TERR='';
+  try{if(process.platform!=='win32')throw new Error('Le partage Internet automatique est prévu pour Windows');if(!SRV)throw new Error('Démarre d’abord le serveur');
+    const f=await tunGet();TBUSY='Ouverture du tunnel…';
+    const p=spawn(f,['tunnel','--url','http://127.0.0.1:'+SRVPORT,'--no-autoupdate'],{windowsHide:true,stdio:['ignore','pipe','pipe']});TUN=p;
+    const on=d=>{const t=String(d);const m=t.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);if(m&&!TURL){TURL=m[0].replace('https://','wss://');TBUSY='';srvLog('Partage Internet : '+TURL)}if(/ERR|error/i.test(t))srvLog('[tunnel] '+t.trim().slice(0,200))};
+    p.stdout.on('data',on);p.stderr.on('data',on);
+    p.on('error',er=>{TERR=er.message;if(TUN===p){TUN=null;TURL='';TBUSY=''}});p.on('exit',c=>{if(TUN===p){TUN=null;TURL='';TBUSY='';if(c)TERR='Le tunnel s’est arrêté (code '+c+')'}});
+    setTimeout(()=>{if(TUN===p&&!TURL){TBUSY='';TERR='Pas de réponse de Cloudflare (vérifie ta connexion)';tunStop()}},45000)
+  }catch(er){TERR=er.message;TBUSY='';TUN=null}}
+const srvState=()=>({on:!!SRV,port:SRVPORT,exists:fs.existsSync(srvFile()),log:SRVLOG.slice(-14),ips:lanIps(),tun:{on:!!TURL,url:TURL,busy:TBUSY,err:TERR}});
+ipcMain.handle('tunStart',()=>{tunStart();return srvState()});ipcMain.handle('tunStop',()=>{tunStop();return srvState()});
 ipcMain.handle('srvStatus',()=>srvState());
 ipcMain.handle('srvStart',(e,port)=>{try{if(SRV)return srvState();const f=srvFile();if(!fs.existsSync(f)){srvLog('Fichier introuvable : '+f);return srvState()}
   SRVPORT=Math.max(1024,Math.min(65535,parseInt(port)||8787));const dir=path.join(app.getPath('userData'),'server');fs.mkdirSync(dir,{recursive:true});
   const p=spawn(process.execPath,[f],{cwd:dir,windowsHide:true,env:{...process.env,ELECTRON_RUN_AS_NODE:'1',PORT:String(SRVPORT)},stdio:['ignore','pipe','pipe']});SRV=p;srvLog('Démarrage du serveur (port '+SRVPORT+')…');
   p.stdout.on('data',d=>srvLog(d));p.stderr.on('data',d=>srvLog(d));
-  p.on('error',er=>{srvLog('Erreur : '+er.message);if(SRV===p)SRV=null});p.on('exit',c=>{srvLog('Serveur arrêté (code '+c+')');if(SRV===p)SRV=null});
+  p.on('error',er=>{srvLog('Erreur : '+er.message);if(SRV===p)SRV=null});p.on('exit',c=>{srvLog('Serveur arrêté (code '+c+')');if(SRV===p){SRV=null;tunStop()}});
   return srvState()}catch(er){srvLog('Erreur : '+er.message);SRV=null;return srvState()}});
-ipcMain.handle('srvStop',async()=>{const p=SRV;if(p){SRV=null;try{p.kill()}catch{}srvLog('Serveur arrêté')}return srvState()});
-app.on('will-quit',()=>{try{SRV?.kill()}catch{}});
+ipcMain.handle('srvStop',async()=>{tunStop();const p=SRV;if(p){SRV=null;try{p.kill()}catch{}srvLog('Serveur arrêté')}return srvState()});
+app.on('will-quit',()=>{try{SRV?.kill()}catch{}try{TUN?.kill()}catch{}});
 
 // ---------- Musique liée au jeu : extraits officiels (BO) via iTunes puis Deezer ----------
 const ostCache=new Map();

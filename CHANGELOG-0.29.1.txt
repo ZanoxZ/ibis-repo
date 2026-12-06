@@ -1,0 +1,2 @@
+## 0.29.1
+- Serveur d'amis : bouton « Partager sur Internet » (tunnel gratuit Cloudflare, sans compte ni réglage de box) ; ibis télécharge cloudflared une seule fois depuis le dépôt officiel de Cloudflare, affiche l'adresse wss:// à copier pour tes amis et arrête le tunnel avec le serveur
