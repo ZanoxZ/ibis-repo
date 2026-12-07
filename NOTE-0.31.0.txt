@@ -1,0 +1,3 @@
+Aucun changement de package.json nécessaire pour cette version.
+Premier lancement : Recomps > Actualiser. Si GitHub répond « limite atteinte », clique sur ⚙ et colle un jeton GitHub sans aucun droit (optionnel).
+Les recomps sont des programmes tiers : ibis ne les vérifie pas, à part la somme de contrôle fournie par GitHub.

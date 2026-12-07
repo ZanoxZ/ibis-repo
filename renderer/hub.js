@@ -15,7 +15,9 @@ const gameCover=n=>{const g=(db.games||[]).find(x=>nz2(x.name)===nz2(n));return 
 /* ---------- transport : enveloppes dans les messages « chat » ---------- */
 const OUT=[];let outT=0;
 function pump(){if(outT)return;outT=setTimeout(function f(){outT=0;const o=OUT.shift();if(!o)return;try{send({t:'chat',to:o.to,x:o.x})}catch{}if(OUT.length)outT=setTimeout(f,35)},0)}
-function tx(to,obj){if(soc.st!=='ok')return false;const s='\u0001'+JSON.stringify(obj);
+function tx(to,obj){if(soc.st!=='ok')return false;
+  if(soc.hub){const d=JSON.stringify(obj);if(d.length>14e4)return false;try{send({t:'hub',to,d})}catch{return false}return true}
+  const s='\u0001'+JSON.stringify(obj);
   if(s.length<=1400)OUT.push({to,x:s});else{const id=rid(),n=Math.ceil(s.length/1300);for(let i=0;i<n;i++)OUT.push({to,x:'\u0002'+id+'|'+i+'|'+n+'|'+s.slice(i*1300,(i+1)*1300)})}
   pump();return true}
 const txAll=obj=>friendsOn().forEach(n=>tx(n,obj));
@@ -102,6 +104,7 @@ function syncTo(n){const h=H();shareProf(true,n).catch(()=>{});
   const q=h.q.filter(x=>x.to===n);if(q.length){h.q=h.q.filter(x=>x.to!==n);q.forEach(x=>tx(n,x.o));save()}}
 /* hook réseau : enveloppes invisibles + arrivée en ligne d'un ami */
 const _onSoc=onSoc;onSoc=function(m){
+  if(m&&m.t==='hub'&&typeof m.d==='string'&&m.from){try{const o=JSON.parse(m.d);if(o&&typeof o==='object')apply(m.from,o)}catch{}return}
   if(m&&m.t==='chat'&&typeof m.x==='string'&&(m.x[0]==='\u0001'||m.x[0]==='\u0002')){rx(m);return}
   const prev=m&&m.t==='pres'?pres[m.name]:null;_onSoc.apply(this,arguments);
   if(m&&m.t==='pres'&&m.on&&!(prev&&prev.on))setTimeout(()=>syncTo(m.name),1500);

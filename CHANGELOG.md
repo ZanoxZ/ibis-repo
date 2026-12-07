@@ -1,4 +1,8 @@
 # Journal des versions d'ibis
+## 0.31.1
+- Recomps : nouveau style boutique (type Steam / Epic) — grille d'affiches, recherche, tri (populaires, mis à jour récemment, A→Z), filtres par console et « Installés / Officiels », badges « Installé » et « Mise à jour »
+- Page détail par jeu (grande affiche, infos, Installer / Jouer / Mettre à jour, ton jeu, dossier, désinstaller)
+- Affiches récupérées automatiquement via SteamGridDB (même clé que la bibliothèque : ⚙ dans la page)
 ## 0.27.0
 - **Groupes** : bouton « Ajouter au chat » (avatars des participants) pour créer un groupe depuis une discussion, « Nouveau groupe » dans la liste, ajout de membres, quitter le groupe ; panneau de droite avec la liste des membres
 - **Emojis et autocollants** : bouton 🏷 dans la barre d'envoi ; une trentaine d'emojis et 20 autocollants originaux (GG, WP, NICE, visages, cœur, étoile, manette…) envoyables seuls

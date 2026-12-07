@@ -69,9 +69,9 @@ ipcMain.handle('launch',async(e,g,step,gm,opt)=>{
   if(step)win.minimize();
   if(g.type==='steam'){shell.openExternal('steam://rungameid/'+g.appid);watchSteam(g);return info}
   if(LA.TYPES.includes(g.type)){const r=launchExt(g);if(r?.error){gmEnd();return{...info,error:r.error}}watchDir(g);return info}
-  const t0=Date.now(),rom=g.type==='rom',exe=rom?g.emu.exe:g.path;
+  const t0=Date.now(),rom=g.type==='rom',exe=rom?g.emu.exe:g.path,xa=g.type==='recomp'&&g.rcArgs?String(g.rcArgs).replace(/\{game\}/g,()=>g.rom||'').replace(/\{install\}/g,()=>path.dirname(exe)).replace(/[&|<>^%\r\n]/g,''):'';
   // "start /wait /high" : attend la fin du jeu et peut lui donner la priorité élevée
-  cur=spawn(`start "" /wait ${gm?.boost?'/high ':''}"${exe}" ${rom?g.emu.args.replace('{rom}',()=>g.path):''}`,{shell:true,cwd:path.dirname(exe),windowsVerbatimArguments:true,stdio:'ignore'});
+  cur=spawn(`start "" /wait ${gm?.boost?'/high ':''}"${exe}" ${rom?g.emu.args.replace('{rom}',()=>g.path):xa}`,{shell:true,cwd:path.dirname(exe),windowsVerbatimArguments:true,stdio:'ignore'});
   cur.on('exit',()=>ended(g.id,Date.now()-t0));
   return info});
 
@@ -433,3 +433,87 @@ ipcMain.handle('resolveMedia',async(e,raw)=>{try{
   if(cand[0])return{url:cand[0],video:false};
   throw new Error('Aucune image animée trouvée sur cette page')
 }catch(x){return{error:String(x.message||x)}}});
+
+/* ---------- Recomps : installation depuis les dépôts GitHub officiels (aucun fichier de jeu fourni) ---------- */
+const RC_API=process.env.RC_API||'https://api.github.com';
+const RC_SEEDS=[
+  {repo:'Zelda64Recomp/Zelda64Recomp',name:'The Legend of Zelda: Majora’s Mask',game:'Nintendo 64'},
+  {repo:'sonicnext-dev/UnleashedRecomp',name:'Sonic Unleashed',game:'Xbox 360'}];
+const rcDir=()=>path.join(UD(),'recomps'),rcSafe=r=>String(r).replace(/[^\w.\-]/g,'_');
+const rcHead=t=>({'User-Agent':'ibis-launcher','Accept':'application/vnd.github+json',...(t?{Authorization:'Bearer '+t}:{})});
+async function rcGet(u,t){const r=await fetch(u,{headers:rcHead(t)});if(r.status===403||r.status===429)throw new Error('Limite GitHub atteinte : ajoute un jeton GitHub (Recomps > ⚙) ou réessaie plus tard');if(!r.ok)throw new Error('GitHub a répondu '+r.status);return r.json()}
+const rcRepoOk=r=>/^[\w.\-]{1,100}\/[\w.\-]{1,100}$/.test(String(r))&&!/^\.+\/|\/\.+$/.test(String(r));
+const rcItem=(x,official)=>({repo:x.full_name,name:x.name,desc:x.description||'',stars:x.stargazers_count||0,url:x.html_url,updated:x.pushed_at,official:!!official,topics:x.topics||[],avatar:x.owner?.avatar_url||''});
+function rcPick(assets){ // choisit le fichier Windows 64 bits le plus adapté (zip de préférence)
+  let best=null,bs=-1;
+  for(const a of assets||[]){const n=String(a.name).toLowerCase();
+    if(!/\.(zip|exe)$/.test(n))continue;
+    if(/debug|symbol|\.pdb|source|src\b|linux|macos|\bmac\b|osx|android|arm64|aarch64|appimage|flatpak|\.deb|\.rpm|steamdeck|switch|x86[-_.]?32|win32|\.sha|\.sig|\.asc|\.blockmap/.test(n))continue;
+    let s=0;if(n.endsWith('.zip'))s+=3;if(/win|windows/.test(n))s+=3;if(/x64|x86[-_]?64|amd64|win64/.test(n))s+=2;
+    if(n.endsWith('.exe')){if(/setup|install|installer/.test(n))s-=20;else s-=1}
+    if(!/win/.test(n)&&!/x64|amd64/.test(n)&&n.endsWith('.exe'))s-=1;
+    if(s>bs){bs=s;best=a}}
+  return bs>=0?best:null}
+function rcFiles(d,depth=3,out=[]){if(depth<0)return out;let l=[];try{l=fs.readdirSync(d,{withFileTypes:true})}catch{return out}
+  for(const e of l){const p=path.join(d,e.name);if(e.isDirectory())rcFiles(p,depth-1,out);else out.push(p)}return out}
+function rcFindExe(dir,repo){const all=rcFiles(dir),json=all.find(f=>/recomplauncher\.json$/i.test(f));let args='';
+  if(json){try{const j=JSON.parse(fs.readFileSync(json,'utf8'));const base=path.dirname(json);args=String(j.start?.args||'');
+    for(const p of [].concat(j.start?.program||[])){const f=path.resolve(base,String(p).replace(/^\.\//,''));if(f.startsWith(path.resolve(dir))&&fs.existsSync(f))return{exe:f,args}}}catch{}}
+  const ex=all.filter(f=>/\.exe$/i.test(f)&&!/unins|crashpad|crashhandler|vc_?redist|vcredist|dxsetup|dotnet|updater|helper|setup|installer/i.test(path.basename(f)));
+  const nm=rcSafe(repo.split('/')[1]).toLowerCase().replace(/recomp(iled)?|port/g,'');
+  ex.sort((a,b)=>{const sa=(path.basename(a).toLowerCase().includes(nm)?1e12:0)+fs.statSync(a).size,sb=(path.basename(b).toLowerCase().includes(nm)?1e12:0)+fs.statSync(b).size;return sb-sa});
+  return ex.length?{exe:ex[0],args}:null}
+async function rcDownload(url,dest,onP){
+  const u=new URL(url);if(u.protocol!=='https:'||!/(^|\.)(github\.com|githubusercontent\.com)$/.test(u.hostname)){if(!process.env.RC_API)throw new Error('Source de téléchargement refusée')}
+  const r=await fetch(url,{headers:{'User-Agent':'ibis-launcher'},redirect:'follow'});if(!r.ok||!r.body)throw new Error('Téléchargement impossible ('+r.status+')');
+  const tot=+r.headers.get('content-length')||0;let got=0,last=0;const ws=fs.createWriteStream(dest),h=require('crypto').createHash('sha256');
+  const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;h.update(value);got+=value.length;if(!ws.write(value))await new Promise(k=>ws.once('drain',k));
+    if(onP&&Date.now()-last>250){last=Date.now();onP(tot?got/tot:0)}}
+  await new Promise(k=>ws.end(k));return h.digest('hex')}
+async function rcUnzip(zip,dest){fs.mkdirSync(dest,{recursive:true});
+  if(process.platform==='win32'){const q=s=>"'"+String(s).replace(/'/g,"''")+"'";await new Promise((ok,ko)=>execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',`Expand-Archive -LiteralPath ${q(zip)} -DestinationPath ${q(dest)} -Force`],{windowsHide:true,timeout:6e5},e=>e?ko(new Error('Extraction impossible : '+e.message)):ok()))}
+  else await new Promise((ok,ko)=>execFile('unzip',['-qo',zip,'-d',dest],e=>e?ko(new Error('Extraction impossible')):ok()))}
+function rcBackup(dir,repo){try{const b=path.join(rcDir(),'_sauvegardes',rcSafe(repo),String(Date.now()));let n=0;
+  for(const f of rcFiles(dir,4)){const rel=path.relative(dir,f);if(/\.(json|ini|toml|cfg|conf|sav|srm|dat)$/i.test(f)||/(^|[\\/])saves?[\\/]/i.test(rel)){if(fs.statSync(f).size>5e6)continue;const t=path.join(b,rel);fs.mkdirSync(path.dirname(t),{recursive:true});fs.copyFileSync(f,t);n++}}return n}catch{return 0}}
+async function rcInstall(repo,tok,send){
+  if(!rcRepoOk(repo))throw new Error('Dépôt invalide');
+  const P=(phase,pct=0)=>send?.({repo,phase,pct});P('Recherche de la dernière version…');
+  const rel=await rcGet(`${RC_API}/repos/${repo}/releases/latest`,tok),a=rcPick(rel.assets);
+  if(!a)throw new Error('Aucun fichier Windows 64 bits trouvé dans la release '+rel.tag_name+'. Ouvre la page du projet.');
+  const dir=path.join(rcDir(),rcSafe(repo)),upd=fs.existsSync(dir);let saved=0;if(upd)saved=rcBackup(dir,repo);
+  fs.mkdirSync(dir,{recursive:true});const tmp=path.join(dir,'.dl-'+a.name);
+  P('Téléchargement de '+a.name+'…');const sum=await rcDownload(a.browser_download_url,tmp,p=>P('Téléchargement de '+a.name+'…',p));
+  const want=String(a.digest||'').replace(/^sha256:/,'').toLowerCase();
+  if(want&&want!==sum){try{fs.unlinkSync(tmp)}catch{}throw new Error('Somme de contrôle incorrecte : fichier rejeté')}
+  P(want?'Somme de contrôle vérifiée ✔ — installation…':'Installation…',1);
+  let found;if(/\.zip$/i.test(a.name)){await rcUnzip(tmp,dir);try{fs.unlinkSync(tmp)}catch{}found=rcFindExe(dir,repo)}
+  else{const ex=path.join(dir,a.name);fs.renameSync(tmp,ex);found={exe:ex,args:''}}
+  if(!found)throw new Error('Aucun exécutable trouvé dans l’archive');
+  const meta={repo,tag:rel.tag_name,asset:a.name,exe:found.exe,args:found.args,date:Date.now(),sha256:sum,verified:!!want};
+  fs.writeFileSync(path.join(dir,'ibis-recomp.json'),JSON.stringify(meta));return{...meta,dir,updated:upd,saved,page:rel.html_url}}
+ipcMain.handle('rcList',async(e,tok,force)=>{try{
+  const cf=path.join(UD(),'recomp-cache.json');let c=null;try{c=JSON.parse(fs.readFileSync(cf,'utf8'))}catch{}
+  if(!force&&c&&Date.now()-c.t<216e5)return c;
+  const seen=new Map();for(const s of RC_SEEDS){try{const x=await rcGet(`${RC_API}/repos/${s.repo}`,tok);seen.set(x.full_name.toLowerCase(),{...rcItem(x,true),title:s.name,game:s.game})}catch(x){if(/Limite/.test(x.message))throw x}}
+  for(const t of['recomp','static-recompilation']){try{const r=await rcGet(`${RC_API}/search/repositories?q=topic:${t}+archived:false&sort=stars&per_page=50`,tok);
+    for(const x of r.items||[]){const k=x.full_name.toLowerCase();if(!seen.has(k)&&!x.fork)seen.set(k,rcItem(x,false))}}catch(x){if(/Limite/.test(x.message)&&!seen.size)throw x}}
+  const items=[...seen.values()];if(!items.length)throw new Error('Aucun résultat');
+  c={t:Date.now(),items};fs.writeFileSync(cf,JSON.stringify(c));return c}catch(x){const cf=path.join(UD(),'recomp-cache.json');try{const c=JSON.parse(fs.readFileSync(cf,'utf8'));return{...c,stale:String(x.message)}}catch{}return err(x)}});
+ipcMain.handle('rcInstall',async(e,repo,tok)=>{try{return await rcInstall(repo,tok,o=>win?.webContents.send('rcprog',o))}catch(x){return err(x)}});
+ipcMain.handle('rcCheck',async(e,list,tok)=>{const out=[];for(const g of(list||[]).slice(0,30)){try{if(!rcRepoOk(g.repo))continue;const r=await rcGet(`${RC_API}/repos/${g.repo}/releases/latest`,tok);out.push({repo:g.repo,latest:r.tag_name,newer:r.tag_name!==g.tag})}catch(x){if(/Limite/.test(x.message))break}}return out});
+ipcMain.handle('rcRemove',(e,repo)=>{try{if(!rcRepoOk(repo))return{error:'Dépôt invalide'};const d=path.join(rcDir(),rcSafe(repo));if(path.dirname(d)!==rcDir())return{error:'Chemin refusé'};rmrf(d);return{ok:1}}catch(x){return err(x)}});
+ipcMain.handle('rcOpen',(e,repo)=>{if(rcRepoOk(repo))shell.openExternal('https://github.com/'+repo)});
+ipcMain.handle('rcFolder',(e,repo)=>{const d=path.join(rcDir(),rcSafe(repo));if(fs.existsSync(d))shell.openPath(d)});
+// Affiches des recomps : SteamGridDB si une clé est fournie, sinon Wikipédia (jaquette de l'article du jeu), sans clé ni compte
+async function rcDl(u){const d=path.join(app.getPath('userData'),'art');fs.mkdirSync(d,{recursive:true});const ext=(path.extname(new URL(u).pathname)||'.jpg').toLowerCase();
+  const f=path.join(d,'rc-'+require('crypto').createHash('md5').update(u).digest('hex')+ext);
+  if(!fs.existsSync(f)){const r=await fetch(u,{headers:{'User-Agent':'ibis-launcher/1.0 (https://github.com/ZanoxZ/ibis-repo)'}});if(!r.ok)throw new Error('img '+r.status);fs.writeFileSync(f,Buffer.from(await r.arrayBuffer()))}return f}
+async function rcWiki(title){const q=clean(title);if(!q)return null;
+  const u='https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(q+' video game')+'&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json';
+  const r=await fetch(u,{headers:{'User-Agent':'ibis-launcher/1.0 (https://github.com/ZanoxZ/ibis-repo)'}});if(!r.ok)throw new Error('wiki '+r.status);
+  const pg=Object.values((await r.json()).query?.pages||{}).sort((a,b)=>a.index-b.index);
+  for(const p of pg){const t=p.thumbnail?.source;if(!t||/\.svg/i.test(t))continue;if(sim(q,String(p.title).replace(/\(.*?\)/g,''))>=.45)return t}
+  return null}
+ipcMain.handle('rcArt',async(e,title,key)=>{try{
+  if(key){try{const q=clean(title),s=(await sg(key,'/search/autocomplete/'+encodeURIComponent(q))).slice(0,6),mm=s.find(x=>sim(q,x.name)>=.6);if(mm){const a=await artFor(key,mm.id);if(a?.cover)return{cover:a.cover}}}catch(x){if(/40[13]/.test(x.message))key=''}}
+  const w=await rcWiki(title);return w?{cover:await rcDl(w)}:null}catch(x){return err(x)}});
