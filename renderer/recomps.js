@@ -9,27 +9,30 @@ const ICON=`<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><defs><linear
 if(window.ICO)ICO.recomp=ICON;
 async function load(force){if(RC.busy)return;RC.busy=true;RC.err='';rer();const r=await api.rcList(tk(),!!force);RC.busy=false;
   if(r?.error){RC.err=r.error;if(!RC.items)RC.items=[]}else{RC.items=r.items;if(r.stale)RC.err='Liste hors ligne : '+r.stale}rer()}
-function rer(){if(S.v==='recomps'||S.v==='recompd'){const y=document.querySelector('#rcm')?.scrollTop||0;render();const m=document.querySelector('#rcm');if(m)m.scrollTop=y}}
+function rer(){if(S.v==='recomps'||S.v==='recompd'){const a=document.activeElement,id=a?.id,y=document.querySelector('#rcm')?.scrollTop||0;render();const m=document.querySelector('#rcm');if(m)m.scrollTop=y;if(id==='rcq'||id==='rcadd'||id==='rctok'){const i=document.getElementById(id);if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch{}}}}}
 const CON=[[/n64|nintendo-?64/,'Nintendo 64'],[/gamecube|\bgcn\b/,'GameCube'],[/wii-?u/,'Wii U'],[/\bwii\b/,'Wii'],[/switch/,'Switch'],[/3ds/,'3DS'],[/\bnds\b|nintendo-?ds/,'DS'],[/gba|game-?boy-?advance/,'GBA'],[/snes|super-?nintendo/,'SNES'],[/\bnes\b/,'NES'],[/xbox-?360|x360/,'Xbox 360'],[/original-?xbox|\bxbox\b/,'Xbox'],[/ps2|playstation-?2/,'PS2'],[/ps3|playstation-?3/,'PS3'],[/ps1|psx|playstation(?!-?\d)/,'PS1'],[/psp/,'PSP'],[/dreamcast/,'Dreamcast'],[/saturn/,'Saturn'],[/genesis|mega-?drive/,'Mega Drive']];
 const consoleOf=x=>{if(x.game)return x.game;const t=(x.topics||[]).join(' ').toLowerCase()+' '+x.repo.toLowerCase();for(const[r,n]of CON)if(r.test(t))return n;return''};
 const nice=x=>x.title||x.name.replace(/[-_]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/\s*(re)?comp(iled|ilation)?\s*$/i,'').trim()||x.name;
 const SORT=[['pop','Populaires'],['upd','Mis à jour récemment'],['az','De A à Z']];
 const all=()=>{const L=[...(RC.items||[])];for(const g of mine())if(!L.some(x=>x.repo.toLowerCase()===g.rc.repo.toLowerCase()))L.push({repo:g.rc.repo,name:g.name,title:g.name,desc:'',stars:0,official:false,avatar:g.cover||'',topics:[]});return L};
 const cover=x=>db.cfg.rcArt?.[x.repo]||'';
-const poster=x=>{const c=cover(x);return`<div class=rcpo>${ph(nice(x))}${c?`<img src="${e(c)}" loading=lazy>`:''}</div>`};
+const poster=x=>{const c=cover(x);return`<div class=rcpo data-po="${e(x.repo)}">${ph(nice(x))}${c?`<img src="${e(c)}" loading=lazy>`:''}</div>`};
 const state=x=>{const g=inst(x.repo);return RC.prog[x.repo]?'⏳ '+(RC.prog[x.repo].pct?Math.round(RC.prog[x.repo].pct*100)+'%':'…'):g?(RC.latest[x.repo]&&RC.latest[x.repo]!==g.rc.tag?'⬆ Mise à jour':'Installé'):''};
 const card=(x,i)=>{const st=state(x),g=inst(x.repo);
-  return`<div class="f rcs ${g?'on':''}" tabindex=0 style="--i:${i}" data-xr=open data-v="${e(x.repo)}">${poster(x)}${st?`<span class="rcbd ${g?'in':''}">${e(st)}</span>`:''}<span class=rcst>★ ${x.stars>=1000?(x.stars/1000).toFixed(1)+'k':x.stars}</span>${x.official?'<span class=rcof title="Officiel">✔</span>':''}
+  return`<div class="f rcs ${g?'on':''}" tabindex=0 style="--i:${i}" data-xr=open data-v="${e(x.repo)}">${poster(x)}${st?`<span class="rcbd ${g?'in':''}" data-prog="${e(x.repo)}">${e(st)}</span>`:''}<span class=rcst>★ ${x.stars>=1000?(x.stars/1000).toFixed(1)+'k':x.stars}</span>${x.official?'<span class=rcof title="Officiel">✔</span>':''}
   <b class=rct1>${e(nice(x))}${x.official?' <i class=rcv2>✔</i>':''}</b><small class=rct2>${e(consoleOf(x)||x.repo.split('/')[0])}</small></div>`};
 function filtered(){const q=RC.q.toLowerCase();let L=all().filter(x=>(!q||(x.repo+' '+nice(x)+' '+x.desc+' '+consoleOf(x)).toLowerCase().includes(q))&&(!RC.con||consoleOf(x)===RC.con)&&(!RC.only||(RC.only==='in'?inst(x.repo):RC.only==='off'?x.official:true)));
   const s={pop:(a,b)=>b.stars-a.stars,upd:(a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')),az:(a,b)=>nice(a).localeCompare(nice(b))}[RC.sort||'pop'];return L.sort(s)}
-let artBusy=false;
-async function fetchCovers(L){if(artBusy)return;artBusy=true;db.cfg.rcArt??={};db.cfg.rcTried??={};let n=0;
-  for(const x of L.slice(0,60)){if(db.cfg.rcArt[x.repo]||db.cfg.rcTried[x.repo])continue;
-    try{const r=await api.rcArt(nice(x),db.cfg.sgdb||'');if(r?.error){RC.artErr=r.error;continue}db.cfg.rcTried[x.repo]=1;if(r?.cover){db.cfg.rcArt[x.repo]=toUrl(r.cover);n++;if(n%3===0){save();rer()}}}catch{}}
-  artBusy=false;save();rer()}
+let artBusy=false,artT=0;
+function setCover(repo,url){for(const po of document.querySelectorAll(`[data-po="${CSS.escape(repo)}"]`)){if(po.querySelector('img'))continue;const i=document.createElement('img');i.src=url;i.loading='lazy';po.appendChild(i)}
+  if(S.v==='recompd'&&RC.sel===repo){const d=document.querySelector('.rcd');if(d&&!d.querySelector('.rcdbg')){const g=document.createElement('div');g.className='rcdbg';g.style.backgroundImage=`url('${url}')`;d.prepend(g)}}}
+async function fetchCovers(){if(artBusy)return;artBusy=true;db.cfg.rcArt??={};db.cfg.rcTried??={};let n=0;
+  try{const L=filtered().filter(x=>!db.cfg.rcArt[x.repo]&&!db.cfg.rcTried[x.repo]).slice(0,60);
+  for(const x of L){if(S.v!=='recomps'&&S.v!=='recompd')break;
+    try{const r=await api.rcArt(nice(x),db.cfg.sgdb||'');if(r?.error){RC.artErr=r.error;continue}db.cfg.rcTried[x.repo]=1;if(r?.cover){db.cfg.rcArt[x.repo]=toUrl(r.cover);setCover(x.repo,db.cfg.rcArt[x.repo]);if(++n%5===0)save()}}catch{}}}finally{artBusy=false;save()}}
+const wantCovers=()=>{clearTimeout(artT);artT=setTimeout(()=>{if(!artBusy&&S.v==='recomps'&&filtered().some(x=>!db.cfg.rcArt?.[x.repo]&&!db.cfg.rcTried?.[x.repo]))fetchCovers()},400)};
 V.recomps=function(){const L=filtered(),cons=[...new Set(all().map(consoleOf).filter(Boolean))].sort();
-  if(RC.items===null&&!RC.busy)setTimeout(()=>load(),0);else setTimeout(()=>fetchCovers(L),50);
+  if(RC.items===null&&!RC.busy)setTimeout(()=>load(),0);else wantCovers();
   return`<div class=rcv id=rcm><div class=rcbar><span class=rcsi>🔎</span><input class=f id=rcq placeholder="Rechercher des jeux, recomps ou développeurs" value="${e(RC.q)}"><button class=f data-xr=refresh title="Actualiser">↻</button><button class=f data-xr=add title="Ajouter un dépôt GitHub">＋</button><button class=f data-xr=gear title="Réglages">⚙</button></div>
   <div class="glass rcfil"><div class=rcrow><span class=rcl>TRIER</span>${SORT.map(([k,l])=>`<button class="f rcchip ${(RC.sort||'pop')===k?'on':''}" data-xr=sort data-v=${k}>${l}</button>`).join('')}</div>
    <div class=rcrow><span class=rcl>FILTRER</span><label class=rcsel>Console <select class=f id=rccon><option value="">Toutes</option>${cons.map(c=>`<option ${RC.con===c?'selected':''}>${e(c)}</option>`).join('')}</select></label>
@@ -46,8 +49,8 @@ V.recompd=function(){const x=all().find(y=>y.repo===RC.sel);if(!x){return`<div c
   <div class=rcd>${c?`<div class=rcdbg style="background-image:url('${e(c)}')"></div>`:''}<div class="rcdp">${poster(x)}</div><div class=rcdi><h1>${e(nice(x))}</h1><p class=dim>${e(x.repo)}${consoleOf(x)?' · '+e(consoleOf(x)):''}</p>
    <div class=rcchips><span class="rcb ${x.official?'of':''}">${x.official?'✔ Officiel':'Communauté'}</span><span class=rcb>★ ${x.stars}</span>${x.updated?`<span class=rcb>Mis à jour le ${new Date(x.updated).toLocaleDateString('fr-FR')}</span>`:''}${g?`<span class="rcb of">Installé ${e(g.rc.tag)}</span>`:''}</div>
    <p>${e(x.desc||'Pas de description.')}</p>${(x.topics||[]).length?`<div class=rcchips>${x.topics.slice(0,10).map(t=>`<span class=rcb>#${e(t)}</span>`).join('')}</div>`:''}
-   <div class=acts>${p?`<span class=rcp>${e(p.phase)} ${p.pct?Math.round(p.pct*100)+'%':''}</span>`:g?`<button class="f primary" data-a=play data-v="${e(g.id)}">▶ Jouer</button>${nw?`<button class=f data-xr=install data-v="${e(x.repo)}">⬆ Mettre à jour (${e(RC.latest[x.repo])})</button>`:''}`:`<button class="f primary" data-xr=install data-v="${e(x.repo)}">⬇ Installer</button>`}<button class=f data-xr=page data-v="${e(x.repo)}">↗ Page GitHub</button></div>
-   ${p&&p.pct?`<div class=rcbarp><i style="width:${Math.round(p.pct*100)}%"></i></div>`:''}${g?more(x,g):`<p class=dim>Le jeu est téléchargé depuis la dernière release GitHub du développeur. Tu fourniras ta propre copie du jeu.</p>`}</div></div></div>`};
+   <div class=acts>${p?`<span class=rcp data-prog="${e(x.repo)}">${e(p.phase)} ${p.pct?Math.round(p.pct*100)+'%':''}</span>`:g?`<button class="f primary" data-a=play data-v="${e(g.id)}">▶ Jouer</button>${nw?`<button class=f data-xr=install data-v="${e(x.repo)}">⬆ Mettre à jour (${e(RC.latest[x.repo])})</button>`:''}`:`<button class="f primary" data-xr=install data-v="${e(x.repo)}">⬇ Installer</button>`}<button class=f data-xr=page data-v="${e(x.repo)}">↗ Page GitHub</button></div>
+   ${p?`<div class=rcbarp><i data-pbar="${e(x.repo)}" style="width:${Math.round(p.pct*100)}%"></i></div>`:''}${g?more(x,g):`<p class=dim>Le jeu est téléchargé depuis la dernière release GitHub du développeur. Tu fourniras ta propre copie du jeu.</p>`}</div></div></div>`};
 const more=(x,g)=>`<div class=rcmore><p class=dim>Version ${e(g.rc.tag)}${g.rc.verified?' · somme de contrôle vérifiée ✔':''}</p>
   ${/\{game\}/.test(g.rcArgs||'')?`<p class=dim>Ton jeu : ${g.rom?e(g.rom):'non choisi'}</p><div class=acts><button class=f data-xr=rom data-v="${e(x.repo)}">📀 Choisir mon jeu (fichier)</button><button class=f data-xr=romdir data-v="${e(x.repo)}">📁 Choisir un dossier</button></div>`:'<p class=dim>Ce recomp te demandera ton propre jeu au premier lancement.</p>'}
   <div class=acts><button class=f data-xr=check data-v="${e(x.repo)}">🔄 Chercher une mise à jour</button><button class=f data-xr=folder data-v="${e(x.repo)}">📂 Dossier</button><button class=f data-xr=remove data-v="${e(x.repo)}">🗑 Désinstaller</button></div></div>`;
@@ -74,7 +77,10 @@ document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-xr]');
 document.addEventListener('change',ev=>{if(ev.target.id==='rccon'){RC.con=ev.target.value;rer()}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='rcq'){RC.q=t.value;clearTimeout(RC.qt);RC.qt=setTimeout(()=>{rer();const i=document.getElementById('rcq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}
   else if(t.id==='rctok'){db.cfg.ghtoken=t.value.trim();save()}});
-let rt=0;api.onRc?.(o=>{RC.prog[o.repo]=o;if(Date.now()-rt>300){rt=Date.now();rer()}});
+api.onRc?.(o=>{const had=!!RC.prog[o.repo];RC.prog[o.repo]=o;const q=CSS.escape(o.repo),els=document.querySelectorAll(`[data-prog="${q}"]`);
+  if(!had||!els.length)return rer();
+  els.forEach(el=>{el.textContent=el.classList.contains('rcbd')?'⏳ '+(o.pct?Math.round(o.pct*100)+'%':'…'):o.phase+' '+(o.pct?Math.round(o.pct*100)+'%':'')});
+  const bar=document.querySelector(`[data-pbar="${q}"]`);if(bar)bar.style.width=Math.round((o.pct||0)*100)+'%'});
 /* vérification discrète des mises à jour (une fois par session) */
 setTimeout(async()=>{try{const L=mine();if(!L.length||db.cfg.rcAuto===false)return;const r=await api.rcCheck(L.map(g=>({repo:g.rc.repo,tag:g.rc.tag})),tk());let n=0;for(const x of r||[])if(x.newer){RC.latest[x.repo]=x.latest;n++}
   if(n)notify('⬆',n+' mise(s) à jour de recomps disponible(s)',{k:'go',v:'recomps'})}catch{}},9000);
