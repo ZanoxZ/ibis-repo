@@ -1,0 +1,3 @@
+RetroAchievements : récupère ta clé API web sur retroachievements.org (Paramètres > Clés) puis colle-la dans ibis (page RetroAchievements ou Réglages).
+ibis lit ta progression ; les succès se débloquent dans ton émulateur, qui doit être connecté à ton compte RetroAchievements (RetroArch, DuckStation, PCSX2, PPSSPP, mGBA…).
+Aucun changement de package.json nécessaire.

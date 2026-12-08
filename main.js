@@ -517,3 +517,25 @@ async function rcWiki(title){const q=clean(title);if(!q)return null;
 ipcMain.handle('rcArt',async(e,title,key)=>{try{
   if(key){try{const q=clean(title),s=(await sg(key,'/search/autocomplete/'+encodeURIComponent(q))).slice(0,6),mm=s.find(x=>sim(q,x.name)>=.6);if(mm){const a=await artFor(key,mm.id);if(a?.cover)return{cover:a.cover}}}catch(x){if(/40[13]/.test(x.message))key=''}}
   const w=await rcWiki(title);return w?{cover:await rcDl(w)}:null}catch(x){return err(x)}});
+
+/* ---------- RetroAchievements (API web officielle, lecture seule : ibis affiche ta progression) ---------- */
+const RA_API=process.env.RA_API||'https://retroachievements.org/API/';
+const RA_OK=['GetUserProfile','GetUserRecentlyPlayedGames','GetUserRecentAchievements','GetGameInfoAndUserProgress','GetUserCompletionProgress','GetConsoleIDs','GetGameList','GetUserSummary'];
+async function raGet(ep,params,key){if(!RA_OK.includes(ep))throw new Error('Appel refusé');if(!key)throw new Error('Clé API RetroAchievements manquante');
+  const q=new URLSearchParams({...params,y:key});const r=await fetch(`${RA_API}API_${ep}.php?${q}`,{headers:{'User-Agent':'ibis-launcher/1.0','Accept':'application/json'}});
+  if(r.status===401||r.status===403)throw new Error('Identifiants RetroAchievements refusés (vérifie ton pseudo et ta clé API)');if(r.status===429)throw new Error('Trop de requêtes, réessaie dans une minute');if(!r.ok)throw new Error('RetroAchievements a répondu '+r.status);
+  const t=await r.text();try{return JSON.parse(t)}catch{throw new Error('Réponse illisible')}}
+ipcMain.handle('raCall',async(e,ep,params,key)=>{try{const p={};for(const[k,v]of Object.entries(params||{}))p[String(k).slice(0,20)]=String(v).slice(0,80);return await raGet(ep,p,key)}catch(x){return err(x)}});
+const raNorm=s=>String(s||'').toLowerCase().replace(/\s*[\(\[].*?[\)\]]/g,'').replace(/[^a-z0-9]/g,'');
+const RA_ALIAS={'GameCube':['gamecube'],'Wii':['wii'],'DS':['nintendods'],'3DS':['nintendo3ds'],'PSP':['playstationportable'],'PS1':['playstation'],'PS2':['playstation2'],'GBA':['gameboyadvance'],'SNES':['snessuperfamicom','snes'],'N64':['nintendo64'],'NES':['nesfamicom','nes'],'Dreamcast':['dreamcast'],'Saturn':['segasaturn'],'Mega Drive':['megadrivegenesis']};
+async function raConsoleId(con,key){const f=path.join(UD(),'ra-consoles.json');let L=null;try{const c=JSON.parse(fs.readFileSync(f,'utf8'));if(Date.now()-c.t<6048e5)L=c.l}catch{}
+  if(!L){L=await raGet('GetConsoleIDs',{a:1,g:1},key);if(!Array.isArray(L))throw new Error('Liste des consoles illisible');fs.writeFileSync(f,JSON.stringify({t:Date.now(),l:L}))}
+  const al=RA_ALIAS[con]||[raNorm(con)];const c=L.find(x=>al.includes(raNorm(x.Name||x.name)));return c?+(c.ID??c.id):null}
+async function raGameList(id,key){const f=path.join(UD(),'ra-games-'+(+id)+'.json');try{const c=JSON.parse(fs.readFileSync(f,'utf8'));if(Date.now()-c.t<6048e5)return c.l}catch{}
+  const L=await raGet('GetGameList',{i:id,f:1},key);if(!Array.isArray(L))throw new Error('Liste des jeux illisible');
+  const l=L.filter(x=>!/^~/.test(x.Title)&&!/\[Subset/i.test(x.Title)).map(x=>({id:x.ID,t:x.Title,n:x.NumAchievements,p:x.Points,i:x.ImageIcon}));fs.writeFileSync(f,JSON.stringify({t:Date.now(),l}));return l}
+ipcMain.handle('raFind',async(e,con,title,key)=>{try{const cid=await raConsoleId(con,key);if(cid==null)return{unsupported:true};
+  const q=clean(String(title||'')),L=await raGameList(cid,key);
+  const sc=L.map(x=>{const t=x.t.split(' | ')[0].replace(/\s*[\(\[].*?[\)\]]/g,'');return{...x,s:Math.max(sim(q,t),sim(q,x.t))}}).filter(x=>x.s>=.4).sort((a,b)=>b.s-a.s||b.n-a.n).slice(0,6);
+  return{cands:sc.map(x=>({id:x.id,title:x.t,n:x.n,icon:x.i,s:+x.s.toFixed(2)}))}}catch(x){return err(x)}});
+ipcMain.handle('raOpen',(e,id)=>{id=+id;if(id>0&&id<1e8)shell.openExternal('https://retroachievements.org/game/'+id)});
