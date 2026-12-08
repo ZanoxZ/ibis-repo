@@ -699,7 +699,7 @@ addEventListener('keydown',e=>{const t=e.target,inp=/INPUT|SELECT|TEXTAREA/.test
   else if(e.key==='Enter'&&t.classList.contains('f')&&t.tagName!=='BUTTON')t.click();
   else if(e.key==='/'){e.preventDefault();go('library');setTimeout(()=>$('#q')?.focus(),60)}});
 const gp={};setInterval(()=>{const p=navigator.getGamepads?.()[0];if(!p||rpCap()||window.emuOn)return;if(!hintsGp){hintsGp=1;$('#hints').textContent='✛ Naviguer · Ⓐ Ouvrir · Ⓑ Retour · Ⓨ Amis · LB/RB Sections · Menu Réglages · Ctrl+Alt+I : revenir à ibis'}const a=p.axes,st={14:a[0]<-.6,15:a[0]>.6,12:a[1]<-.6,13:a[1]>.6},b=i=>p.buttons[i]?.pressed||st[i];
-  const M={12:()=>move(0,-1),13:()=>move(0,1),14:()=>window.manMove?.(-1,0)||move(-1,0),15:()=>window.manMove?.(1,0)||move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):fpToggle(),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings'),8:()=>window.dockToggle&&window.dockToggle()};
+  const M={12:()=>window.conMove?.(-1)||move(0,-1),13:()=>window.conMove?.(1)||move(0,1),14:()=>window.manMove?.(-1,0)||move(-1,0),15:()=>window.manMove?.(1,0)||move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):fpToggle(),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings'),8:()=>window.dockToggle&&window.dockToggle()};
   for(const k in M){if(b(k)&&!gp[k]){usingGp=1;lastAct=Date.now();M[k]()}gp[k]=b(k)}},100);
 
 // ---- Animation de démarrage (papillon ibis) : clic ou touche pour passer ----

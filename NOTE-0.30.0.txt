@@ -1,5 +1,0 @@
-IMPORTANT : mets aussi à jour ton serveur d'amis (server/server.js de cette archive), sinon le Hub amis reste en ancien mode.
-- Serveur lancé depuis ibis : redémarre ibis après la mise à jour (Réglages > Serveur d'amis).
-- Serveur sur une autre machine : remplace server/server.js puis relance-le. data.json est compatible.
-Après connexion, les comptes existants verront un avertissement : génère ta clé de secours dans Réglages > Compte > Sécurité.
-Rappel package.json : "server/**" dans files + "asarUnpack": ["server/**","node_modules/ws/**"] (voir NOTE-package-json-0.29.0.txt).
