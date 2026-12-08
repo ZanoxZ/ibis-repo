@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // console : [émulateur, extensions de ROM, arguments ({rom} = chemin du jeu)]
-const CONS={'Wii':['Dolphin','iso,rvz,wbfs','-b -e "{rom}"'],'GameCube':['Dolphin','iso,rvz,gcm,ciso','-b -e "{rom}"'],'Wii U':['Cemu','wua,wud,wux,rpx','-f -g "{rom}"'],'Switch':['Ryujinx','nsp,xci','"{rom}"'],'3DS':['Azahar','3ds,cci,cxi','"{rom}"'],'DS':['melonDS','nds','"{rom}"'],'PSP':['PPSSPP','iso,cso,pbp','"{rom}"'],'PS1':['DuckStation','cue,chd','-batch -- "{rom}"'],'PS2':['PCSX2','iso,chd','-batch -- "{rom}"'],'PS3':['RPCS3','iso','"{rom}"'],'Xbox 360':['Xenia','iso,xex','"{rom}"'],'GBA':['mGBA','gba','-f "{rom}"'],'SNES':['Snes9x','sfc,smc','"{rom}"']};
+const CONS={'Wii':['Dolphin','iso,rvz,wbfs','-b -e "{rom}"'],'GameCube':['Dolphin','iso,rvz,gcm,ciso','-b -e "{rom}"'],'Wii U':['Cemu','wua,wud,wux,rpx','-f -g "{rom}"'],'Switch':['Ryujinx','nsp,xci','"{rom}"'],'3DS':['Azahar','3ds,cci,cxi','"{rom}"'],'DS':['melonDS','nds','"{rom}"'],'PSP':['PPSSPP','iso,cso,pbp','"{rom}"'],'PS1':['DuckStation','cue,chd','-batch -- "{rom}"'],'PS2':['PCSX2','iso,chd','-batch -- "{rom}"'],'PS3':['RPCS3','iso','"{rom}"'],'Xbox 360':['Xenia','iso,xex','"{rom}"'],'GBA':['mGBA','gba','-f "{rom}"'],'SNES':['Snes9x','sfc,smc','"{rom}"'],'NES':['Mesen','nes,fds','"{rom}"'],'N64':['simple64','n64,z64,v64','"{rom}"'],'Game Boy':['mGBA','gb,gbc','-f "{rom}"'],'Mega Drive':['BlastEm','md,gen,smd','"{rom}"']};
 let db,S={v:'home',stack:[],id:null,q:'',f:'Tous',chat:null},ws,pres={},chats={},now=null,bgUrl='',ac;
 const byId=id=>db.games.find(g=>g.id===id),save=()=>api.save(db);
 const PL={steam:['Steam','#66c0f4'],recomp:['Recomp','#b07cff'],epic:['Epic Games','#dfe3ee'],gog:['GOG','#b57cf0'],xbox:['Xbox','#5fd35f'],ea:['EA','#ff5a4f'],ubisoft:['Ubisoft','#3aa0ff'],bnet:['Battle.net','#2d9bff']},LAU=['epic','gog','xbox','ea','ubisoft','bnet'];
@@ -410,7 +410,7 @@ game(){const g=byId(S.id);if(!g)return'';const wf=Object.values(pres).filter(p=>
   <div class="info glass"><span class=tag>${plat(g)}</span><h1>${E(g.name)}</h1><div class=meta><span class="glass chip">⏱ ${fmt(g.ms)}</span><span class="glass chip">📅 ${g.last?new Date(g.last).toLocaleDateString('fr-FR'):'—'}</span></div>
   ${wf.length?`<p>👥 ${E(wf.join(', '))} y joue en ce moment</p>`:''}
   <div class=acts><button class="f primary big" data-a=play data-v="${E(g.id)}">▶ Jouer</button><button class=f data-a=fav data-v="${E(g.id)}">${g.fav?'★':'☆'} Favori</button><button class=f data-a=gcol data-v="${E(g.id)}">📁 Collections</button><button class=f data-a=invite data-v="${E(g.id)}">👥 Inviter un ami</button><button class=f data-a=art1 data-v="${E(g.id)}">🔍 Chercher une pochette</button><button class=f data-a=art data-v="${E(g.id)}">🖼 Choisir une image</button><button class=f data-a=del data-v="${E(g.id)}">🗑 Retirer</button></div>
-  ${g.type==='rom'?`<p class=dim>Émulateur : ${CONS[g.con][0]} ${db.emus[g.con]?.exe?'✔':'— à configurer dans Réglages'}</p>${window.raBox?raBox(g):''}`:''}<p class=dim>${E(g.path||g.dir||(g.appid?'Steam #'+g.appid:plat(g)))}</p></div></div>${gx(g)}`},
+  ${g.type==='rom'?`${window.emuNote?emuNote(g):''}${window.emuSupported?.(g)?'':`<p class=dim>Émulateur : ${CONS[g.con][0]} ${db.emus[g.con]?.exe?'✔':'— à configurer dans Réglages'}</p>`}${window.raBox?raBox(g):''}`:''}<p class=dim>${E(g.path||g.dir||(g.appid?'Steam #'+g.appid:plat(g)))}</p></div></div>${gx(g)}`},
 profile(){const P=db.profile,G=db.games;
   return`<div class=set><div class=pstk>${cardHTML()}</div><div class="glass sec"><div class=big2>${av(P,'xl')}</div><div class=acts><button class="f primary" data-xa=mii>🧑 Importer un Mii (InfiniMii)</button><button class=f data-xa=avmaker>🎨 Avatar dessiné</button><button class=f data-a=photo>📷 Changer la photo</button><button class=f data-a=photoanim>🎞 Photo animée…</button>${P.anim?'<button class=f data-a=rmanim>Retirer l’animation</button>':''}${P.photo||P.anim?'<button class=f data-a=rmphoto>Retirer</button>':''}</div><label>Pseudo<input class=f data-k=profile.name value="${E(P.name)}"></label><label>Statut<input class=f data-k=profile.status value="${E(P.status)}"></label><p>🎮 ${G.length} jeux · ⏱ ${fmt(G.reduce((a,g)=>a+(g.ms||0),0))} · ★ ${G.filter(g=>g.fav).length} favoris</p></div>${cardSec()}</div>`},
 settings(){const c=db.cfg,ck=(k,t)=>`<label class=line>${t}<input type=checkbox class=f data-k="cfg.${k}" ${c[k]?'checked':''}></label>`;
@@ -452,6 +452,7 @@ function impSheet(){M={imp:1};const n=IMP.fresh.length;
   modal(`<h3>${n} jeu${n>1?'x':''} trouvé${s2(n)}</h3><p class=dim>Décoche ce que tu ne veux pas dans ta bibliothèque.</p><div class=ml>${grp}</div><div class=acts><button class="f primary" id=iadd data-a=iadd>Ajouter (${IMP.sel.size})</button><button class=f data-a=mclose>Annuler</button></div>`)}
 const impSync=()=>{document.querySelectorAll('#modal [data-a=itog]').forEach(b=>{const on=IMP.sel.has(b.dataset.v);b.classList.toggle('sel',on);b.querySelector('i').textContent=on?'✔':'＋'});const a=$('#iadd');if(a){a.textContent=`Ajouter (${IMP.sel.size})`;a.disabled=!IMP.sel.size}};
 async function play(id){const g=byId(id),o={...g};
+  if(window.emuSupported?.(g))return window.emuPlay(g);
   if(g.type==='rom'){const m=db.emus[g.con];if(!m?.exe)return toast('Configure d’abord '+CONS[g.con][0]+' dans Réglages');o.emu={exe:m.exe,args:m.args||CONS[g.con][2]}}
   let gm=null;
   if(db.cfg.gm){gm=gmOpt();const run=await api.gmRunning(gm.kill);
@@ -459,7 +460,8 @@ async function play(id){const g=byId(id),o={...g};
   g.last=Date.now();now=g;save();send({t:'play',playing:g.name});topbar();music();
   const opt=db.cfg.opt!==false?optOpt():null;if(opt?.ui)gaming(true);
   const r=await api.launch(o,!!db.cfg.step,gm,opt);if(r?.error){now=null;gaming(false);send({t:'play',playing:null});topbar();music();return toast(r.error)}if(opt)toast('⚡ Optimisation active : '+[opt.prio&&'priorité élevée',opt.gpu&&'GPU performant',opt.gm&&'Mode jeu Windows',opt.ui&&'ibis en veille'].filter(Boolean).join(', '));if(r?.n)toast(`Mode jeu : ${r.n} application(s) fermée(s), ${(r.freed/2**30).toFixed(1)} Go libérés`)}
-api.onEnd(({id,ms})=>{const g=byId(id);if(g&&ms>0){g.ms=(g.ms||0)+ms;(g.sess??=[]).push([Date.now()-ms,ms]);if(g.sess.length>300)g.sess.shift()}now=null;gaming(false);save();send({t:'play',playing:null});render()});
+function onEnded({id,ms}){const g=byId(id);if(g&&ms>0){g.ms=(g.ms||0)+ms;(g.sess??=[]).push([Date.now()-ms,ms]);if(g.sess.length>300)g.sess.shift()}now=null;gaming(false);save();send({t:'play',playing:null});render()}
+api.onEnd(onEnded);
 
 // Social : comptes, amis, présence, chat, invitations (serveur ibis)
 let soc={st:'off',name:'',friends:[],pending:[],err:''},inv=[],FP={open:false,tab:'list',q:''},NC={open:false,items:[],unseen:0},unr={};
@@ -696,7 +698,7 @@ addEventListener('keydown',e=>{const t=e.target,inp=/INPUT|SELECT|TEXTAREA/.test
   else if(D){e.preventDefault();move(...D)}
   else if(e.key==='Enter'&&t.classList.contains('f')&&t.tagName!=='BUTTON')t.click();
   else if(e.key==='/'){e.preventDefault();go('library');setTimeout(()=>$('#q')?.focus(),60)}});
-const gp={};setInterval(()=>{const p=navigator.getGamepads?.()[0];if(!p||rpCap())return;if(!hintsGp){hintsGp=1;$('#hints').textContent='✛ Naviguer · Ⓐ Ouvrir · Ⓑ Retour · Ⓨ Amis · LB/RB Sections · Menu Réglages · Ctrl+Alt+I : revenir à ibis'}const a=p.axes,st={14:a[0]<-.6,15:a[0]>.6,12:a[1]<-.6,13:a[1]>.6},b=i=>p.buttons[i]?.pressed||st[i];
+const gp={};setInterval(()=>{const p=navigator.getGamepads?.()[0];if(!p||rpCap()||window.emuOn)return;if(!hintsGp){hintsGp=1;$('#hints').textContent='✛ Naviguer · Ⓐ Ouvrir · Ⓑ Retour · Ⓨ Amis · LB/RB Sections · Menu Réglages · Ctrl+Alt+I : revenir à ibis'}const a=p.axes,st={14:a[0]<-.6,15:a[0]>.6,12:a[1]<-.6,13:a[1]>.6},b=i=>p.buttons[i]?.pressed||st[i];
   const M={12:()=>move(0,-1),13:()=>move(0,1),14:()=>window.manMove?.(-1,0)||move(-1,0),15:()=>window.manMove?.(1,0)||move(1,0),0:()=>document.activeElement?.click(),1:back,2:()=>oskT&&oskKey('⌫'),3:()=>oskT?oskKey('space'):fpToggle(),4:()=>oskT?oskKey('⇧'):cyc(-1),5:()=>oskT?oskKey('sym'):cyc(1),9:()=>oskT?oskKey('enter'):go('settings'),8:()=>window.dockToggle&&window.dockToggle()};
   for(const k in M){if(b(k)&&!gp[k]){usingGp=1;lastAct=Date.now();M[k]()}gp[k]=b(k)}},100);
 

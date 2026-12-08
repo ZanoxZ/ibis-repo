@@ -1,3 +1,0 @@
-## 0.31.2
-- Boutique : les affiches s'affichent maintenant sans clé ni compte (jaquette trouvée automatiquement via Wikipédia ; SteamGridDB utilisé en priorité si une clé est renseignée)
-- Le menu « Recomps » devient « Boutique », avec une icône de boutique à la place de la flèche de téléchargement

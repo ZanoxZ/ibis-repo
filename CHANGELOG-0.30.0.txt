@@ -1,5 +1,0 @@
-## 0.30.0
-- Compte : nouvelle interface de connexion en onglets (Connexion / Créer un compte / Mot de passe oublié), test du serveur, afficher/masquer le mot de passe, jauge de robustesse, confirmation du mot de passe
-- Récupération du compte : une clé de secours (XXXX-XXXX-XXXX-XXXX) est donnée à la création ; avec elle on peut redéfinir son mot de passe. Réglages > Sécurité du compte : générer/renouveler la clé (obligatoire pour les anciens comptes), changer le mot de passe
-- Serveur : limitation des essais (8 échecs / 10 min), mode recover, clé hachée, relais « hub » dédié (le Hub amis ne passe plus par le chat : plus de limite de 500 caractères)
-- Photo de profil Mii enregistrée en JPEG (visible par les amis)

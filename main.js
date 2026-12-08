@@ -1,4 +1,5 @@
-const {app,BrowserWindow,ipcMain,dialog,shell,nativeImage,clipboard,globalShortcut,screen,desktopCapturer,Notification,session}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,shell,nativeImage,clipboard,globalShortcut,screen,desktopCapturer,Notification,session,protocol,net}=require('electron');
+protocol.registerSchemesAsPrivileged([{scheme:'ibisrom',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
 const fs=require('fs'),path=require('path'),{spawn,exec,execFile}=require('child_process'),os=require('os');
 const LA=require('./build/launchers.js');   // Epic, GOG, Xbox, EA, Ubisoft, Battle.net
 const dbFile=()=>path.join(app.getPath('userData'),'db.json');
@@ -527,7 +528,7 @@ async function raGet(ep,params,key){if(!RA_OK.includes(ep))throw new Error('Appe
   const t=await r.text();try{return JSON.parse(t)}catch{throw new Error('Réponse illisible')}}
 ipcMain.handle('raCall',async(e,ep,params,key)=>{try{const p={};for(const[k,v]of Object.entries(params||{}))p[String(k).slice(0,20)]=String(v).slice(0,80);return await raGet(ep,p,key)}catch(x){return err(x)}});
 const raNorm=s=>String(s||'').toLowerCase().replace(/\s*[\(\[].*?[\)\]]/g,'').replace(/[^a-z0-9]/g,'');
-const RA_ALIAS={'GameCube':['gamecube'],'Wii':['wii'],'DS':['nintendods'],'3DS':['nintendo3ds'],'PSP':['playstationportable'],'PS1':['playstation'],'PS2':['playstation2'],'GBA':['gameboyadvance'],'SNES':['snessuperfamicom','snes'],'N64':['nintendo64'],'NES':['nesfamicom','nes'],'Dreamcast':['dreamcast'],'Saturn':['segasaturn'],'Mega Drive':['megadrivegenesis']};
+const RA_ALIAS={'GameCube':['gamecube'],'Wii':['wii'],'DS':['nintendods'],'3DS':['nintendo3ds'],'PSP':['playstationportable'],'PS1':['playstation'],'PS2':['playstation2'],'GBA':['gameboyadvance'],'SNES':['snessuperfamicom','snes'],'N64':['nintendo64'],'NES':['nesfamicom','nes'],'Dreamcast':['dreamcast'],'Saturn':['segasaturn'],'Mega Drive':['megadrivegenesis'],'Game Boy':['gameboy']};
 async function raConsoleId(con,key){const f=path.join(UD(),'ra-consoles.json');let L=null;try{const c=JSON.parse(fs.readFileSync(f,'utf8'));if(Date.now()-c.t<6048e5)L=c.l}catch{}
   if(!L){L=await raGet('GetConsoleIDs',{a:1,g:1},key);if(!Array.isArray(L))throw new Error('Liste des consoles illisible');fs.writeFileSync(f,JSON.stringify({t:Date.now(),l:L}))}
   const al=RA_ALIAS[con]||[raNorm(con)];const c=L.find(x=>al.includes(raNorm(x.Name||x.name)));return c?+(c.ID??c.id):null}
@@ -539,3 +540,14 @@ ipcMain.handle('raFind',async(e,con,title,key)=>{try{const cid=await raConsoleId
   const sc=L.map(x=>{const t=x.t.split(' | ')[0].replace(/\s*[\(\[].*?[\)\]]/g,'');return{...x,s:Math.max(sim(q,t),sim(q,x.t))}}).filter(x=>x.s>=.4).sort((a,b)=>b.s-a.s||b.n-a.n).slice(0,6);
   return{cands:sc.map(x=>({id:x.id,title:x.t,n:x.n,icon:x.i,s:+x.s.toFixed(2)}))}}catch(x){return err(x)}});
 ipcMain.handle('raOpen',(e,id)=>{id=+id;if(id>0&&id<1e8)shell.openExternal('https://retroachievements.org/game/'+id)});
+
+/* ---------- Émulation intégrée : le renderer lit les ROM via ibisrom://, jamais un chemin libre ---------- */
+const EMU_EXT=new Set('nes,fds,unif,sfc,smc,fig,swc,gb,gbc,gba,n64,z64,v64,nds,bin,cue,iso,chd,pbp,img,md,gen,smd,zip,7z'.split(','));
+const EMU_TOK=new Map();
+app.whenReady().then(()=>{protocol.handle('ibisrom',async req=>{try{const u=new URL(req.url),tok=u.hostname,p=EMU_TOK.get(tok);if(!p||!fs.existsSync(p))return new Response('not found',{status:404});
+  const h={};const rg=req.headers.get('range');if(rg)h.range=rg;const r=await net.fetch(require('url').pathToFileURL(p).toString(),{headers:h});
+  const hd=new Headers(r.headers);hd.set('Access-Control-Allow-Origin','*');hd.set('Content-Type','application/octet-stream');return new Response(r.body,{status:r.status,headers:hd})}catch(x){return new Response(String(x.message),{status:500})}})});
+ipcMain.handle('emuRom',(e,p)=>{try{p=String(p||'');const ext=path.extname(p).slice(1).toLowerCase();if(!EMU_EXT.has(ext))return{error:'Format non pris en charge par l’émulation intégrée (.'+ext+')'};
+  if(!fs.existsSync(p)||!fs.statSync(p).isFile())return{error:'Fichier introuvable : '+p};
+  const tok=require('crypto').randomBytes(12).toString('hex');EMU_TOK.set(tok,p);return{url:`ibisrom://${tok}/${encodeURIComponent(path.basename(p))}`,tok,name:path.basename(p)}}catch(x){return err(x)}});
+ipcMain.handle('emuClose',(e,tok)=>{EMU_TOK.delete(String(tok))});

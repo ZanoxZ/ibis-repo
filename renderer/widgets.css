@@ -442,3 +442,6 @@
 .rabar{height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}.rabar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ef4444)}
 .ralist{display:flex;flex-direction:column;gap:8px}.raun{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px}.raun>div{flex:1;min-width:0}.raun img{width:56px;height:56px;border-radius:8px}.raun.lk img{filter:grayscale(.6);opacity:.8}.rapt{font-weight:700;background:rgba(245,158,11,.2);color:#fbbf24;padding:3px 10px;border-radius:99px}
 .rabox{padding:12px 14px;border-radius:14px;margin:10px 0;display:flex;flex-direction:column;gap:8px}.raop{text-align:left;padding:8px 12px;border-radius:10px}.raform{display:flex;flex-direction:column;gap:8px}
+/* émulation intégrée */
+#emu{position:fixed;inset:0;z-index:99998;background:#000}#emu iframe{width:100%;height:100%;border:0;background:#000}
+#emubar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:10px 16px;background:linear-gradient(#000d,#0000);transform:translateY(-110%);transition:transform .25s;z-index:2}#emubar.on{transform:none}#emubar span{flex:1;opacity:.7;font-size:12px}

@@ -1,7 +1,0 @@
-## 0.32.0
-- RetroAchievements : nouvelle page (menu) avec ton profil, points, jeux récents avec progression, déblocages des 7 derniers jours
-- Fiche de chaque succès d'un jeu (badges, points, débloqué/verrouillé, filtres)
-- Les jeux ROM se lient à RetroAchievements automatiquement (ou en collant l'ID / l'adresse de la page) ; progression affichée sur la fiche du jeu
-- Notification 🏆 à chaque succès débloqué pendant que tu joues (via ton émulateur connecté à ton compte RetroAchievements)
-- Réglages > Jeux et bibliothèque > RetroAchievements : pseudo, clé API web, notifications
-- Les notifications « mises à jour de recomps » ouvrent maintenant la Boutique

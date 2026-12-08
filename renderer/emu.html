@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ibis emulation</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff}#game{width:100%;height:100%}#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;pointer-events:none}#msg.hide{display:none}#msg small{opacity:.7;max-width:520px}</style></head>
+<body><div id="game"></div><div id="msg"><b id="mt">Chargement de l’émulateur…</b><small id="ms">Le premier lancement télécharge le cœur d’émulation (connexion Internet requise), les suivants sont instantanés.</small></div>
+<script>
+const P=m=>parent.postMessage(Object.assign({ibisEmu:1},m),'*');
+const msg=(t,s)=>{document.getElementById('msg').classList.remove('hide');document.getElementById('mt').textContent=t;if(s!=null)document.getElementById('ms').textContent=s};
+window.addEventListener('message',ev=>{const c=ev.data;if(!c||!c.ibisEmu||c.t!=='start'||window.__st)return;window.__st=1;
+  window.EJS_player='#game';window.EJS_core=c.core;window.EJS_gameUrl=c.url;window.EJS_gameName=c.name||'game';window.EJS_pathtodata='https://cdn.emulatorjs.org/stable/data/';
+  window.EJS_startOnLoaded=true;window.EJS_volume=c.vol??.8;window.EJS_color='#14b8a6';if(c.bios)window.EJS_biosUrl=c.bios;
+  window.EJS_onGameStart=()=>{document.getElementById('msg').classList.add('hide');P({t:'started'})};
+  const s=document.createElement('script');s.src=window.EJS_pathtodata+'loader.js';
+  s.onerror=()=>{msg('Impossible de charger l’émulateur','Vérifie ta connexion Internet (nécessaire au premier lancement de chaque console).');P({t:'err',m:'Chargement du cœur impossible (hors ligne ?)'})};
+  document.body.appendChild(s);setTimeout(()=>{if(document.getElementById('msg').classList.contains('hide'))return;document.getElementById('ms').textContent='Toujours en chargement… la première fois, le cœur peut peser plusieurs dizaines de Mo.'},15000)});
+addEventListener('keydown',e=>{if(e.key==='Escape')P({t:'esc'})},true);
+/* manette : Select + Start maintenus 1,2 s = quitter */
+let hold=0;setInterval(()=>{let g=null;try{g=[...(navigator.getGamepads?.()||[])].find(x=>x&&x.connected&&x.buttons[8]?.pressed&&x.buttons[9]?.pressed)}catch{}if(g){hold+=100;if(hold>=1200){hold=-1e9;P({t:'quit'})}}else hold=0},100);
+P({t:'ready'});
+</script></body></html>

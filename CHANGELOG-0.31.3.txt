@@ -1,2 +1,0 @@
-## 0.31.3
-- Boutique : correction du scintillement et des clics qui ne répondaient plus sur les fiches (la page se redessinait en boucle pendant le chargement des affiches) ; les affiches et la progression d'installation se mettent maintenant à jour sans redessiner la page

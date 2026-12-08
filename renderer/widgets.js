@@ -238,14 +238,14 @@ addEventListener('resize',fit);
 setInterval(()=>{const d=new Date();$$('.wclk').forEach(el=>{el.firstChild.textContent=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',hour12:el.dataset.h12==='1'});el.lastChild.textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})})},1000);
 
 /* ---------- réglages organisés (menu à gauche, contenu à droite) ---------- */
-const GRP=[['🎨','Apparence et ambiance',/^(apparence|accueil|fond|musique|sons?\b|clavier)/i],['🎮','Jeux et bibliothèque',/^(biblioth|autres launchers|émulateur|emulateur|retroach)/i],
+const GRP=[['🎨','Apparence et ambiance',/^(apparence|accueil|fond|musique|sons?\b|clavier)/i],['🎮','Jeux et bibliothèque',/^(biblioth|autres launchers|émulateur|emulateur|[ée]mulation|retroach)/i],
   ['⚡','Performances et manette',/^(mode jeu|optimisation|manette)/i],['👥','Amis, vocal et médias',/^(compte|social|serveur|vocal|lecteur)/i],['🛠','Système et sécurité',/^(mode console|système|systeme|sécurité|securite|sauvegarde)/i]];
 function splitSecs(html){const m=html.match(/^\s*<div[^>]*>/);if(!m)return null;let s=html.slice(m[0].length),out=[],depth=0,start=-1,re=/<div\b|<\/div>/g,x;
   while((x=re.exec(s))){if(x[0]==='</div>'){if(depth===0)break;depth--;if(depth===0&&start>=0){out.push(s.slice(start,re.lastIndex));start=-1}}else{if(depth===0)start=x.index;depth++}}
   return out.length?out.map(h=>({h,t:(h.match(/<h3[^>]*>(.*?)<\/h3>/)||[,''])[1].replace(/<[^>]+>/g,'')})):null}
 const homeSec=()=>`<div class="glass sec"><h3>Accueil</h3><p class=dim>Style de l’accueil : <b>Switch</b> (rangée de jeux et boutons ronds), <b>Wii U</b> (tuiles et widgets personnalisables) ou <b>Classique</b>.</p><div class=acts>${modeChips(H().mode||'tiles')}</div><div class=acts><button class=f data-wa=goedit>✏ Modifier l’accueil Wii U</button><button class=f data-wa=tpl>🧩 Modèles Wii U</button></div></div>`;
 const _set=V.settings;
-V.settings=function(){const raw=_set.call(V),P=splitSecs(raw);if(!P)return raw;P.unshift({h:homeSec(),t:'Accueil'});if(window.raSec)P.push({h:window.raSec(),t:'RetroAchievements'});if(window.srvSec)P.push({h:window.srvSec(),t:'Serveur d’amis'});
+V.settings=function(){const raw=_set.call(V),P=splitSecs(raw);if(!P)return raw;P.unshift({h:homeSec(),t:'Accueil'});if(window.emuSec)P.push({h:window.emuSec(),t:'Émulation intégrée'});if(window.raSec)P.push({h:window.raSec(),t:'RetroAchievements'});if(window.srvSec)P.push({h:window.srvSec(),t:'Serveur d’amis'});
   const G=GRP.map(g=>({ic:g[0],n:g[1],r:g[2],L:[]})),oth={ic:'🧩',n:'Autres',L:[]};
   for(const p of P)(G.find(g=>g.r.test(p.t))||oth).L.push(p.h);
   const all=[...G,oth].filter(g=>g.L.length);STAB=Math.min(STAB,all.length-1);
