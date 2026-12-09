@@ -58,9 +58,10 @@ async function doInstall(repo){const it=(RC.items||[]).find(x=>x.repo===repo)||{
   RC.prog[repo]={phase:'Démarrage…',pct:0};rer();const r=await api.rcInstall(repo,tk());delete RC.prog[repo];
   if(r?.error){toast('⚠ '+r.error);return rer()}
   const id='rc:'+repo.toLowerCase();let g=byId(id)||was;
-  if(!g){g={id,type:'recomp',name:it.title||it.name,added:Date.now()};if(it.avatar)g.cover=it.avatar;db.games.push(g)}
+  if(!g){g={id,type:'recomp',name:it.title||it.name,added:Date.now()};if(it.avatar)g.cover=it.avatar;db.games.push(g);window.actPost?.('inst',`a installé ${g.name}`,g.name)}
   g.path=r.exe;g.rcArgs=r.args||'';g.rc={repo,tag:r.tag,verified:r.verified};delete RC.latest[repo];save();
   toast(r.updated?`✅ Mis à jour (${r.tag})`+(r.saved?` · ${r.saved} fichier(s) de config/sauvegarde copiés`:''):'✅ Installé : il est maintenant dans ta bibliothèque');rer()}
+window.rcShow=repo=>{if(!(RC.items||[]).some(x=>x.repo.toLowerCase()===String(repo).toLowerCase()))(RC.items=RC.items||[]).unshift({repo,name:String(repo).split('/')[1],desc:'Recommandé par un ami',stars:0,official:false,avatar:'',topics:[]});RC.sel=(RC.items.find(x=>x.repo.toLowerCase()===String(repo).toLowerCase())||{repo}).repo;go('recompd')};
 const X={
  refresh:()=>load(true),gear:()=>{RC.tok=!RC.tok;rer()},
  add:()=>{if(!RC.addOpen){RC.addOpen=true;rer();return setTimeout(()=>document.getElementById('rcadd')?.focus(),50)}const r=(document.getElementById('rcadd')?.value||'').trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\/+$/,'');if(!r)return;if(!/^[\w.\-]+\/[\w.\-]+$/.test(r)||/^\.+\/|\/\.+$/.test(r))return toast('Format attendu : proprietaire/depot');RC.addOpen=false;

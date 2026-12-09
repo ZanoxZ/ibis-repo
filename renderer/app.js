@@ -457,10 +457,10 @@ async function play(id){const g=byId(id),o={...g};
   let gm=null;
   if(db.cfg.gm){gm=gmOpt();const run=await api.gmRunning(gm.kill);
     if(!run.length)gm.kill=[];else if(db.cfg.ask!==false){const c=await ask(run);if(!c)return;if(c==='skip')gm.kill=[]}}
-  g.last=Date.now();now=g;save();send({t:'play',playing:g.name});topbar();music();
+  g.last=Date.now();now=g;save();(window.sendPlay?sendPlay(g):send({t:'play',playing:g.name}));topbar();music();
   const opt=db.cfg.opt!==false?optOpt():null;if(opt?.ui)gaming(true);
   const r=await api.launch(o,!!db.cfg.step,gm,opt);if(r?.error){now=null;gaming(false);send({t:'play',playing:null});topbar();music();return toast(r.error)}if(opt)toast('⚡ Optimisation active : '+[opt.prio&&'priorité élevée',opt.gpu&&'GPU performant',opt.gm&&'Mode jeu Windows',opt.ui&&'ibis en veille'].filter(Boolean).join(', '));if(r?.n)toast(`Mode jeu : ${r.n} application(s) fermée(s), ${(r.freed/2**30).toFixed(1)} Go libérés`)}
-function onEnded({id,ms}){const g=byId(id);if(g&&ms>0){g.ms=(g.ms||0)+ms;(g.sess??=[]).push([Date.now()-ms,ms]);if(g.sess.length>300)g.sess.shift()}now=null;gaming(false);save();send({t:'play',playing:null});render()}
+function onEnded({id,ms}){const g=byId(id);if(g&&ms>0){g.ms=(g.ms||0)+ms;(g.sess??=[]).push([Date.now()-ms,ms]);if(g.sess.length>300)g.sess.shift()}now=null;gaming(false);save();send({t:'play',playing:null});try{window.actEnded?.(g,ms)}catch{}render()}
 api.onEnd(onEnded);
 
 // Social : comptes, amis, présence, chat, invitations (serveur ibis)
@@ -515,9 +515,9 @@ const ncRow=n=>`<div class="f ni ${n.seen?'':'new'}" tabindex=0 data-a=ncgo data
 function ncRender(){const e=$('#np');if(e)e.innerHTML=`<div class=line><h3>Notifications</h3>${NC.items.length?'<button class=f data-a=ncclear>Tout effacer</button>':''}</div><div class=nl>${NC.items.map(ncRow).join('')||'<p class=dim>Aucune notification.</p>'}</div>`}
 function ncOpen(){if(locked)return;if(FP.open)fpClose();NC.open=true;ncRender();$('#np').classList.add('on');NC.items.forEach(n=>n.seen=1);NC.unseen=0;topbar();setTimeout(()=>($('#np .f')||{}).focus?.({preventScroll:true}),60)}
 function ncClose(){NC.open=false;$('#np')?.classList.remove('on')}
-function ncAct(n){ncClose();if(!n)return;if(n.k==='chat')fpOpen('list',n.v);else if(n.k==='req')fpOpen('req',null);else if(n.k==='fr')fpOpen('list',null);else if(n.k==='upd')go('settings');else if(n.k==='go')go(n.v)}
+function ncAct(n){ncClose();if(!n)return;if(n.k==='chat')fpOpen('list',n.v);else if(n.k==='req')fpOpen('req',null);else if(n.k==='fr')fpOpen('list',null);else if(n.k==='upd')go('settings');else if(n.k==='go')go(n.v);else if(n.k==='join')window.joinFriend?.(n.v)}
 // Panneau Amis (façon Epic Games) : onglets Amis / Demandes / Ajouter, discussion dans le panneau
-const fpRow=n=>{const p=pres[n]||{},u=unr[n]||0;return`<div class="f frow ${p.on?'':'off'}" tabindex=0 data-a=chat data-v="${E(n)}"><span class=avw>${av(p)}<i class="pd ${p.on?'on':''}"></i></span><span class=fn><b>${E(n)}</b><small>${p.on?(p.playing?'🎮 '+E(p.playing):'En ligne')+(p.status?' · '+E(p.status):''):'Hors ligne'}</small></span>${vcOf(n)?'<i class=vcb2 title="En vocal">🎙</i>':''}${u?`<b class=bdg>${u}</b>`:''}</div>`};
+const fpRow=n=>{const p=pres[n]||{},u=unr[n]||0;return`<div class="f frow ${p.on?'':'off'}" tabindex=0 data-a=chat data-v="${E(n)}"><span class=avw>${av(p)}<i class="pd ${p.on?'on':''}"></i></span><span class=fn><b>${E(n)}</b><small>${p.on?(p.playing?'🎮 '+E(p.playing)+(window.pTime?E(pTime(p)):''):'En ligne')+(p.status?' · '+E(p.status):''):'Hors ligne'}</small></span>${vcOf(n)?'<i class=vcb2 title="En vocal">🎙</i>':''}${u?`<b class=bdg>${u}</b>`:''}</div>`};
 function fpList(){const q=FP.q.toLowerCase(),L=soc.friends.filter(n=>n.toLowerCase().includes(q)),
   on=L.filter(n=>pres[n]?.on).sort((a,b)=>(!!pres[b].playing-!!pres[a].playing)||a.localeCompare(b)),off=L.filter(n=>!pres[n]?.on).sort((a,b)=>a.localeCompare(b));
   if(!soc.friends.length)return'<p class=dim>Aucun ami pour l’instant. Va dans « Ajouter » pour envoyer une demande.</p>';
@@ -560,7 +560,7 @@ function onSoc(m){
   else if(m.t==='autherr'){soc.err=m.msg;soc.st='off';delete db.cfg.token;save();toast('⚠ '+m.msg);const w=ws;ws=null;w?.close();redraw(true)}
   else if(m.t==='rkey'){window.accKey?.(m.key)}
   else if(m.t==='friends'){db.profile.fn=m.friends.length;soc={...soc,friends:m.friends,pending:m.pending};for(const n of Object.keys(pres))if(!m.friends.includes(n))delete pres[n];redraw(true)}
-  else if(m.t==='pres'){const p=pres[m.name];pres[m.name]=m;if(p&&m.playing&&p.playing!==m.playing)notify('🎮',`${m.name} joue à ${m.playing}`,{k:'fr'});redraw()}
+  else if(m.t==='pres'){const p=pres[m.name];pres[m.name]=m;if(p&&m.playing&&p.playing!==m.playing)notify('🎮',`${m.name} joue à ${m.playing}`+(window.findLocal?.(m)?' · clique pour rejoindre':''),{k:window.findLocal?.(m)?'join':'fr',v:m.name});redraw()}
   else if(m.t==='chat'){((db.chats??={})[m.from]??=[]).push({x:m.x,ts:m.ts});db.chats[m.from]=db.chats[m.from].slice(-100);save();if(FP.open&&S.chat===m.from&&!document.hidden){}else{unr[m.from]=(unr[m.from]||0)+1;notify('💬 '+m.from,m.x,{k:'chat',v:m.from})}redraw()}
   else if(m.t==='freq'){soc.pending=m.pending;notify('👥',m.from+' veut devenir ton ami',{k:'req'});redraw(true)}
   else if(m.t==='invite'){inv.push({from:m.from,game:m.game,gid:m.gid});notify('🎮',`${m.from} t’invite à jouer à ${m.game}`,{k:'req'});redraw()}

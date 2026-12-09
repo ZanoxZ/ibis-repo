@@ -1,0 +1,6 @@
+## 0.35.0 - Amis : statut enrichi, activité automatique, Rejoindre
+- Statut "joue à…" enrichi : jaquette, durée de la session en cours, heures totales du jeu.
+- Fil d'activité automatique dans le Hub : jeu terminé, paliers d'heures (10/25/50/100/250/500/1000 h), succès RetroAchievements, installs depuis la Boutique.
+- Réglages > Amis > "Activité partagée" : on/off global et par catégorie (limite 6 posts/heure).
+- Bouton "Rejoindre" en un clic : lance le même jeu si tu l'as, ouvre sa fiche Boutique pour l'installer sinon. Aussi dans la notification de présence.
+- Serveur d'amis : transmet les infos enrichies (METTRE À JOUR server.js sur la machine qui héberge le serveur).

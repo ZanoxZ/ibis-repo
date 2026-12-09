@@ -67,7 +67,7 @@ let prev=null,busy=false;
 async function tick(){if(busy||!ok()||db.cfg.raNotif===false)return;const playing=now&&now.ra?now:null,was=prev;
   if(!playing&&!was)return;busy=true;try{const r=await call('GetUserRecentAchievements',{m:3});if(Array.isArray(r)){const ids=r.map(x=>(x.AchievementID??x.achievementId)+'|'+(x.HardcoreMode??x.hardcoreMode??0));
     if(RA.seen===null||(playing&&(!was||was.id!==playing.id)&&RA.seen===undefined)){RA.seen=new Set(ids)}
-    else{for(let i=0;i<r.length;i++){if(RA.seen.has(ids[i]))continue;RA.seen.add(ids[i]);const x=r[i];notify('🏆 '+(x.Title||x.title),`${x.GameTitle||x.gameTitle||''} · ${+(x.Points??x.points)||0} pts`,{k:'go',v:'ra'});RA.prof=null;const g=db.games.find(y=>y.ra===+(x.GameID??x.gameId));if(g)delete g.raStat}}}}catch{}
+    else{for(let i=0;i<r.length;i++){if(RA.seen.has(ids[i]))continue;RA.seen.add(ids[i]);const x=r[i];window.actPost?.('ach',`a débloqué 🏆 ${x.Title||x.title} (${+(x.Points??x.points)||0} pts)`,x.GameTitle||x.gameTitle||'');notify('🏆 '+(x.Title||x.title),`${x.GameTitle||x.gameTitle||''} · ${+(x.Points??x.points)||0} pts`,{k:'go',v:'ra'});RA.prof=null;const g=db.games.find(y=>y.ra===+(x.GameID??x.gameId));if(g)delete g.raStat}}}}catch{}
   prev=playing;busy=false}
 RA.seen=null;setInterval(()=>{const pl=now&&now.ra?now:null;if(pl&&(!prev||prev.id!==pl.id))RA.seen=null;tick()},20000);
 })();

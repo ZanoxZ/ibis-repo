@@ -16,7 +16,7 @@ async function emuPlay(g){if(cur)return;const r=await api.emuRom(g.path);if(r?.e
   const o=document.createElement('div');o.id='emu';o.innerHTML=`<iframe id=emuf allow="autoplay; gamepad; fullscreen" src="${new URL('emu.html',location.href).href}"></iframe><div id=emubar><b>${E(g.name)}</b><span>Échap : menu · Select + Start (manette) : quitter</span><button class="f primary" data-xe=quit>⏹ Quitter la partie</button></div>`;
   document.body.appendChild(o);
   cur={g,tok:r.tok,bt,t0:Date.now(),o};window.emuOn=true;
-  g.last=Date.now();now=g;save();send({t:'play',playing:g.name});topbar();music();gaming(true);
+  g.last=Date.now();now=g;save();(window.sendPlay?sendPlay(g):send({t:'play',playing:g.name}));topbar();music();gaming(true);
   const f=document.getElementById('emuf');f.focus();
   const start=()=>f.contentWindow.postMessage({ibisEmu:1,t:'start',core:EMU[g.con],url:r.url,bios,name:'ibis-'+String(g.id).replace(/[^\w]/g,'_').slice(0,60),vol:(db.cfg.emuVol??80)/100},'*');
   cur.start=start;bar(true)}

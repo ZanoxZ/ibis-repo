@@ -21,7 +21,11 @@ let srv=null;if(process.env.CERT&&process.env.KEY){srv=require('https').createSe
 const wss=new WebSocketServer(srv?{server:srv,maxPayload:2e5}:{port,maxPayload:2e5}),on=new Map();
 const tx=(ws,o)=>{if(ws.readyState===1)ws.send(JSON.stringify(o))};
 const to=(n,o)=>{const s=on.get(K(n));if(s)tx(s.ws,o);return!!s};
-const pres=u=>{const s=on.get(K(u.name));return{t:'pres',name:u.name,emoji:u.emoji||'',photo:u.photo||'',status:u.status||'',playing:s?.playing||null,on:!!s}};
+const pres=u=>{const s=on.get(K(u.name));return{t:'pres',name:u.name,emoji:u.emoji||'',photo:u.photo||'',status:u.status||'',playing:s?.playing||null,info:s?.playing?s.pinfo||null:null,on:!!s}};
+// infos riches sur la partie en cours (affiche, durée, identifiants pour « rejoindre ») : champs filtrés et bornés
+const cleanInfo=i=>{if(!i||typeof i!=='object')return null;const o={};const n=(v,max)=>Number.isFinite(+v)?Math.max(0,Math.min(max,+v)):0;
+  o.since=n(i.since,4e12);o.h=Math.round(n(i.h,1e5)*10)/10;o.con=String(i.con||'').slice(0,20);o.rc=/^[\w.\-]{1,100}\/[\w.\-]{1,100}$/.test(i.rc||'')?i.rc:'';o.ra=Math.floor(n(i.ra,1e8));
+  o.cover=/^data:image\/jpeg;base64,[\w+\/=]+$/.test(i.cover||'')&&i.cover.length<12000?i.cover:'';return o};
 const tell=u=>{for(const f of u.friends)to(f,pres(u))};
 const sync=u=>{const s=on.get(K(u.name));if(!s)return;tx(s.ws,{t:'friends',friends:u.friends,pending:u.pending});for(const f of u.friends){const x=U(f);if(x)tx(s.ws,pres(x))}};
 // --- salons vocaux (jusqu'à 8 personnes) : le serveur ne fait que la liste des salons et relayer la signalisation, la voix passe de PC à PC ---
@@ -74,7 +78,7 @@ wss.on('connection',(ws,req)=>{let me=null,fails=0;const ip='ip:'+String(req.hea
         setPw(u,np);const keep=u.tokens.slice(-1);u.tokens=keep;save();tx(ws,{t:'info',msg:'Mot de passe modifié'});break}
       case'hub':{const t=U(m.to),d=typeof m.d==='string'?m.d:'';if(!t||!d||d.length>15e4||!has(u.friends,t.name))break;
         const now=Date.now();me.hb=(me.hb||[]).filter(x=>now-x<1e4);if(me.hb.length>=60)break;me.hb.push(now);to(t.name,{t:'hub',from:u.name,d});break}
-      case'play':me.playing=m.playing?String(m.playing).slice(0,80):null;tell(u);break;
+      case'play':me.playing=m.playing?String(m.playing).slice(0,80):null;me.pinfo=me.playing?cleanInfo(m.info):null;tell(u);break;
       case'chat':{const t=U(m.to),x=String(m.x||'').slice(0,500);if(!t||!x||!has(u.friends,t.name))break;
         const o={from:u.name,x,ts:Date.now()};if(!to(t.name,{t:'chat',...o})){t.inbox.push(o);if(t.inbox.length>100)t.inbox.shift();save()}break}
       case'freq':{const t=U(m.to);if(!t||t===u||has(u.friends,t.name))return tx(ws,{t:'err',msg:'Demande impossible'});
